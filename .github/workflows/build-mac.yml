@@ -1,0 +1,58 @@
+name: Build Mac plugin
+
+on:
+  push:
+    branches: [main]
+    paths: ['plugin/**', 'index.html', '.github/workflows/build-mac.yml']
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+jobs:
+  mac:
+    runs-on: macos-14
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Configure (universal: Apple Silicon + Intel)
+        run: cmake -S plugin -B build -G Xcode -DCMAKE_OSX_ARCHITECTURES="arm64;x86_64" -DCMAKE_OSX_DEPLOYMENT_TARGET=11.0
+
+      - name: Build VST3 + AU + Standalone app
+        run: cmake --build build --config Release --target PsyMidiGen_All -- -quiet
+
+      - name: Package
+        run: |
+          set -e
+          ART="build/PsyMidiGen_artefacts/Release"
+          mkdir -p dist
+          cp -R "$ART/VST3/Psy MIDI Gen.vst3" dist/
+          cp -R "$ART/AU/Psy MIDI Gen.component" dist/
+          cp -R "$ART/Standalone/Psy MIDI Gen.app" dist/
+          for b in dist/*; do codesign --force --deep --sign - "$b"; done
+          lipo -info "dist/Psy MIDI Gen.vst3/Contents/MacOS/Psy MIDI Gen"
+          (cd dist && zip -qry ../PsyMidiGen-mac.zip .)
+          ls -la PsyMidiGen-mac.zip
+
+      - name: Validate Audio Unit (auval)
+        run: |
+          mkdir -p ~/Library/Audio/Plug-Ins/Components
+          cp -R "dist/Psy MIDI Gen.component" ~/Library/Audio/Plug-Ins/Components/
+          killall -9 AudioComponentRegistrar || true
+          sleep 2
+          auval -v aumu PsyG Moty | tail -25 || echo "auval did not pass (non-fatal)"
+
+      - name: Publish release "mac-latest"
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          gh release delete mac-latest -y --cleanup-tag || true
+          gh release create mac-latest PsyMidiGen-mac.zip \
+            --target "${{ github.sha }}" \
+            --title "Psy MIDI Gen for Mac (build ${{ github.run_number }})" \
+            --notes "VST3 + AU plugin and standalone app (universal). Install with: curl -fsSL https://subracemoty-create.github.io/psy-midi-gen/install.sh | bash"
+
+      - uses: actions/upload-artifact@v4
+        with:
+          name: PsyMidiGen-mac
+          path: PsyMidiGen-mac.zip
