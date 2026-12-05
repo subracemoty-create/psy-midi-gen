@@ -423,7 +423,7 @@ let dlCap=null;
 if(inClaude)window.claude.use('downloads').then(d=>{dlCap=d}).catch(()=>{});
 async function download(){
   const mid=buildMidi(),fn=fileName();
-  if(JB){JB.emitEvent('saveMidi',{midi:b64(mid),name:fn});toast('Saved to Music \u203a Psy MIDI Gen');return}
+  if(JB){JB.emitEvent('saveMidi',{midi:b64(mid),name:fn});toast('Saved to Music \u203a Subrace');return}
   if(inClaude){
     const d=dlCap||await window.claude.use('downloads').catch(()=>null);
     if(d){try{await d.save({filename:fn.replace(/\.mid$/,'.zip'),data:zipStore(fn,mid)});toast('Saved ZIP \u2014 inside is '+fn)}
@@ -602,7 +602,7 @@ function buildUI(){
   $('kick').addEventListener('change',e=>{S.kick=e.target.checked;save()});
   $('hat').addEventListener('change',e=>{S.hat=e.target.checked;save()});
   $('synOn').addEventListener('change',e=>{S.synthOn=e.target.checked;save()});
-  if(JB){$('synRow').hidden=false;$('bDl').textContent='Save .mid file'}
+  if(JB){$('synRow').hidden=false;$('bDl').textContent='Save .mid file';document.querySelector('h1').textContent='Subrace';document.title='Subrace'}
   $('wave').addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;S.syn.wave=b.dataset.v;syncSynth();save()});
   $('cut').addEventListener('input',e=>{S.syn.cut=cutFrom(+e.target.value);syncSynth();save()});
   [['res',1],['env',1],['dec',1],['vol',1]].forEach(([id])=>$(id).addEventListener('input',e=>{S.syn[id]=+e.target.value;syncSynth();save()}));

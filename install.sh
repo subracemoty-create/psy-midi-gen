@@ -1,8 +1,8 @@
 #!/bin/bash
-# Installs Psy MIDI Gen (VST3 + AU for Ableton, plus the Mac app) for the current user.
+# Installs Subrace (VST3 + AU for Ableton, plus the Mac app) for the current user.
 set -e
-URL="https://github.com/subracemoty-create/psy-midi-gen/releases/download/mac-latest/PsyMidiGen-mac.zip"
-NAME="Psy MIDI Gen"
+URL="https://github.com/subracemoty-create/psy-midi-gen/releases/download/mac-latest/Subrace-mac.zip"
+NAME="Subrace"
 TMP="$(mktemp -d)"
 echo "Downloading $NAME..."
 curl -fL --progress-bar "$URL" -o "$TMP/p.zip"

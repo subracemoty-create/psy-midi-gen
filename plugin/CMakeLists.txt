@@ -24,10 +24,10 @@ endif()
 
 juce_add_plugin(PsyMidiGen
     COMPANY_NAME "Moty"
-    BUNDLE_ID com.moty.psymidigen
+    BUNDLE_ID com.moty.subrace
     PLUGIN_MANUFACTURER_CODE Moty
     PLUGIN_CODE PsyG
-    PRODUCT_NAME "Psy MIDI Gen"
+    PRODUCT_NAME "Subrace"
     FORMATS ${PSY_FORMATS}
     IS_SYNTH TRUE
     NEEDS_MIDI_INPUT TRUE

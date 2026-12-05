@@ -69,13 +69,13 @@ PsyEditor::PsyEditor (PsyProcessor& p)
                .withEventListener ("transport", [this] (var v) { proc.setFreeRun ((bool) v.getProperty ("play", false)); })
                .withEventListener ("saveMidi", [this] (var) { saveMidi(); }))
 {
-    drag.makeFile = [this] { return proc.writeMidiTo (File::getSpecialLocation (File::tempDirectory).getChildFile ("PsyMidiGen"), false); };
+    drag.makeFile = [this] { return proc.writeMidiTo (File::getSpecialLocation (File::tempDirectory).getChildFile ("Subrace"), false); };
     saveBtn.onClick = [this] { saveMidi(); };
     saveBtn.setColour (TextButton::buttonColourId, panelCol);
     saveBtn.setColour (TextButton::textColourOffId, inkCol);
     status.setColour (Label::textColourId, muteCol);
     status.setFont (FontOptions (14.0f));
-    status.setText ("Load on a MIDI track. Route MIDI to other tracks: MIDI From > this track > Psy MIDI Gen.", dontSendNotification);
+    status.setText ("Load on a MIDI track. Route MIDI to other tracks: MIDI From > this track > Subrace.", dontSendNotification);
 
     addAndMakeVisible (web);
     addAndMakeVisible (drag);
@@ -94,7 +94,7 @@ PsyEditor::~PsyEditor() { stopTimer(); }
 
 File PsyEditor::musicFolder()
 {
-    return File::getSpecialLocation (File::userMusicDirectory).getChildFile ("Psy MIDI Gen");
+    return File::getSpecialLocation (File::userMusicDirectory).getChildFile ("Subrace");
 }
 
 void PsyEditor::saveMidi()
@@ -102,7 +102,7 @@ void PsyEditor::saveMidi()
     const File f = proc.writeMidiTo (musicFolder(), true);
     if (f.existsAsFile())
     {
-        status.setText ("Saved " + f.getFileName() + " in Music/Psy MIDI Gen", dontSendNotification);
+        status.setText ("Saved " + f.getFileName() + " in Music/Subrace", dontSendNotification);
         f.revealToUser();
     }
     else
