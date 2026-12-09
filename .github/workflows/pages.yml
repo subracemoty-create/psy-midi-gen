@@ -1,4 +1,4 @@
-name: Refresh GitHub Pages
+name: Deploy GitHub Pages
 
 on:
   push:
@@ -6,14 +6,28 @@ on:
   workflow_dispatch:
 
 permissions:
-  pages: write
   contents: read
+  pages: write
+  id-token: write
+
+concurrency:
+  group: pages
+  cancel-in-progress: true
 
 jobs:
-  pages:
+  deploy:
     runs-on: ubuntu-latest
+    environment:
+      name: github-pages
+      url: ${{ steps.deployment.outputs.page_url }}
     steps:
-      - name: Request a Pages build from main
-        env:
-          GH_TOKEN: ${{ github.token }}
-        run: gh api -X POST "repos/${{ github.repository }}/pages/builds" --jq '.status // .'
+      - uses: actions/checkout@v4
+      - name: Collect site files
+        run: |
+          mkdir site
+          cp -R index.html manifest.webmanifest sw.js install.sh icons site/
+      - uses: actions/upload-pages-artifact@v4
+        with:
+          path: site
+      - id: deployment
+        uses: actions/deploy-pages@v4
