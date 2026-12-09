@@ -57,7 +57,7 @@ h1{font:700 clamp(26px,3vw,36px)/1.05 'Chakra Petch',sans-serif;letter-spacing:-
 .keys12 button.sel{background:var(--note);color:#03251b;border-color:var(--note)}
 select{font:500 15px Inter,sans-serif;min-height:42px;width:100%;background:var(--p2);color:var(--ink);border:1px solid var(--line);border-radius:8px;padding:0 10px}
 .seg{display:flex;background:var(--bg);border:1px solid var(--line);border-radius:9px;padding:3px;gap:3px}
-.seg button{flex:1;min-height:36px;border:0;border-radius:7px;background:transparent;color:var(--mute);font:600 14px 'Chakra Petch',sans-serif;cursor:pointer}
+.seg button{flex:1;min-height:36px;white-space:nowrap;padding:0 10px;border:0;border-radius:7px;background:transparent;color:var(--mute);font:600 14px 'Chakra Petch',sans-serif;cursor:pointer}
 .seg button.sel{background:var(--p3);color:var(--ink);box-shadow:inset 0 -2px 0 var(--note)}
 .modes{display:grid;gap:6px}
 .modes button{text-align:left;padding:7px 11px;border-radius:9px;border:1px solid var(--line);background:var(--p2);color:var(--ink);cursor:pointer;font:600 15px 'Chakra Petch',sans-serif;line-height:1.25}
@@ -108,6 +108,13 @@ input[type=range]::-moz-range-thumb{width:13px;height:13px;border-radius:50%;bac
 .synth{display:grid;grid-template-columns:minmax(0,1.1fr) repeat(5,minmax(0,1fr));gap:10px 16px;background:var(--p1);border:1px solid var(--line);border-radius:12px;padding:12px 14px;align-items:end}
 .synth h2{grid-column:1/-1;font:600 14px 'Chakra Petch',sans-serif;color:var(--mute);margin:0}
 .ctl{display:flex;flex-direction:column;gap:4px}
+.xrow{grid-column:1/-1;display:flex;flex-wrap:wrap;gap:10px 16px;align-items:flex-end;border-top:1px solid var(--line);padding-top:12px;margin-top:2px}
+.xrow h2{flex:1 1 100%;font:600 14px 'Chakra Petch',sans-serif;color:var(--mute);margin:0}
+.xrow h2 span{font:400 13px Inter,sans-serif;margin-left:8px}
+.xrow .xm{flex:1 1 220px;max-width:300px}
+.xrow .sw{min-height:44px}
+#bRec.on{background:var(--ten);border-color:var(--ten);color:#fff}
+.btn:disabled{opacity:.6;cursor:progress}
 .hint{color:var(--mute);font-size:14px;margin:14px 0 0}
 .hint b{color:var(--ink);font-weight:600}
 .toast{position:fixed;left:50%;bottom:22px;transform:translate(-50%,20px);background:#e9edf1;color:#0d0f12;font:600 14px Inter,sans-serif;padding:10px 16px;border-radius:9px;opacity:0;pointer-events:none;transition:.2s;max-width:calc(100vw - 32px);text-align:center}
@@ -189,7 +196,7 @@ input[type=range]::-moz-range-thumb{width:13px;height:13px;border-radius:50%;bac
     </div>
   </section>
 
-  <section class="synth" aria-label="Preview synth">
+  <section class="synth" aria-label="Synth and WAV export">
     <h2>Preview synth</h2>
     <div class="ctl"><span class="lbl">Wave</span><div class="seg" id="wave"><button type="button" data-v="sawtooth">Saw</button><button type="button" data-v="square">Square</button></div></div>
     <div class="ctl"><label class="lbl" for="cut">Cutoff <output id="oCut"></output></label><input type="range" id="cut" min="0" max="1000"></div>
@@ -197,6 +204,22 @@ input[type=range]::-moz-range-thumb{width:13px;height:13px;border-radius:50%;bac
     <div class="ctl"><label class="lbl" for="env">Env mod <output id="oEnv"></output></label><input type="range" id="env" min="0" max="6000" step="50"></div>
     <div class="ctl"><label class="lbl" for="dec">Decay <output id="oDec"></output></label><input type="range" id="dec" min="0.04" max="1" step="0.01"></div>
     <div class="ctl"><label class="lbl" for="vol">Volume <output id="oVol"></output></label><input type="range" id="vol" min="0" max="1" step="0.01"></div>
+    <div class="xrow">
+      <h2>WAV export <span>the loop as audio, rendered through the synth and filter</span></h2>
+      <div class="ctl xm"><label class="lbl" for="xMotion">Filter motion</label><select id="xMotion">
+        <option value="static">Static (current knobs)</option>
+        <option value="lfo1">Filter LFO, 1 bar</option>
+        <option value="lfo4">Filter wobble, 1/4 bar</option>
+        <option value="openclose">Open &amp; close over the loop</option>
+        <option value="build">Build-up riser</option>
+        <option value="rec">My recorded knob moves</option>
+      </select></div>
+      <div class="ctl"><span class="lbl">Loops</span><div class="seg" id="xLoops"><button type="button" data-v="1">1&#xd7;</button><button type="button" data-v="2">2&#xd7;</button><button type="button" data-v="4">4&#xd7;</button></div></div>
+      <label class="sw" for="xDrums">Include kick &amp; hat<input type="checkbox" id="xDrums"></label>
+      <button class="btn" id="bRec" type="button">&#x25cf; Record knob moves</button>
+      <button class="btn gen" id="bWav" type="button">Export WAV</button>
+      <span class="lbl" id="xStatus"></span>
+    </div>
   </section>
 
   <p class="hint" dir="rtl"><b>&#x5dc;&#x5d7;&#x5d9;&#x5e6;&#x5d4; &#x5e2;&#x5dc; &#x5e6;&#x5e2;&#x5d3;</b> (&#x5d1;&#x5e9;&#x5d5;&#x5e8;&#x5ea; Lock &#x5d0;&#x5d5; &#x5e2;&#x5dc; &#x5d4;-Piano Roll) &#x5e0;&#x5d5;&#x5e2;&#x5dc;&#x5ea;/&#x5de;&#x5e9;&#x5d7;&#x5e8;&#x5e8;&#x5ea; &#x5d0;&#x5d5;&#x5ea;&#x5d5; &#x2014; Generate &#x5d5;-Mutate &#x5dc;&#x5d0; &#x5e0;&#x5d5;&#x5d2;&#x5e2;&#x5d9;&#x5dd; &#x5d1;&#x5e6;&#x5e2;&#x5d3;&#x5d9;&#x5dd; &#x5e0;&#x5e2;&#x5d5;&#x5dc;&#x5d9;&#x5dd;. <b>Shift+&#x5dc;&#x5d7;&#x5d9;&#x5e6;&#x5d4; &#x5e2;&#x5dc; &#x5d4;-Piano Roll</b> &#x5de;&#x5e6;&#x5d9;&#x5d9;&#x5e8;&#x5ea; &#x5d0;&#x5d5; &#x5de;&#x5d5;&#x5d7;&#x5e7;&#x5ea; &#x5ea;&#x5d5;. &#x5e9;&#x5de;&#x5d5;&#x5ea; &#x5d4;&#x5ea;&#x5d5;&#x5d5;&#x5d9;&#x5dd; &#x5dc;&#x5e4;&#x5d9; Ableton (C3 = 60).</p>
@@ -213,7 +236,7 @@ const STYLES={bass:[['kbbb','Rolling K-B-B-B'],['gallop','Gallop K-_-B-B'],['dri
   acid:[['hyp','Hypnotic (few notes)'],['squelch','Squelch & slide'],['oct','Octave jumper']],
   melody:[['goa','Goa arp (16ths, pedal tones)'],['uplift','Uplifting arp (rolling triads)'],['hook','Lead hook (call & response)']]};
 const PRESETS={bass:{wave:'sawtooth',cut:380,res:6,env:1500,dec:.14,vol:.8},acid:{wave:'sawtooth',cut:240,res:19,env:3400,dec:.32,vol:.7},melody:{wave:'square',cut:1500,res:3,env:2600,dec:.35,vol:.6}};
-let S={root:6,scale:'Phrygian Dominant',mode:'bass',style:'kbbb',bpm:138,bars:4,oct:0,vari:40,b2:true,kick:true,hat:false,synthOn:true,syn:{...PRESETS.bass}};
+let S={root:6,scale:'Phrygian Dominant',mode:'bass',style:'kbbb',bpm:138,bars:4,oct:0,vari:40,b2:true,kick:true,hat:false,synthOn:true,syn:{...PRESETS.bass},wav:{loops:1,motion:'lfo1',drums:false}};
 const JB=(window.__JUCE__&&window.__JUCE__.backend&&typeof window.__JUCE__.backend.emitEvent==='function')?window.__JUCE__.backend:null;
 let host={on:false,bpm:0},sendT=null;
 let steps=[],locks=[],flash=new Map(),info='';
@@ -417,40 +440,45 @@ function zipStore(name,data){
   const en=new DataView(new ArrayBuffer(22));[[0,0x06054b50,4],[8,1,2],[10,1,2],[12,46+nm.length,4],[16,30+nm.length+sz,4]].forEach(([o,v,w])=>w===4?en.setUint32(o,v,true):en.setUint16(o,v,true));
   return new Blob([lh,nm,data,cd,nm,en],{type:'application/zip'});
 }
-const fileName=()=>`PsyGen_${MODES[S.mode].replace(/\s+/g,'')}_${NN[S.root].replace('#','s')}_${S.scale.replace(/\s+/g,'')}_${S.bpm}bpm_${S.bars}bars.mid`;
+const fileName=ext=>`PsyGen_${MODES[S.mode].replace(/\s+/g,'')}_${NN[S.root].replace('#','s')}_${S.scale.replace(/\s+/g,'')}_${S.bpm}bpm_${S.bars}bars.${ext||'mid'}`;
 const inClaude=!!(window.claude&&typeof window.claude.use==='function');
 let dlCap=null;
 if(inClaude)window.claude.use('downloads').then(d=>{dlCap=d}).catch(()=>{});
-async function download(){
-  const mid=buildMidi(),fn=fileName();
-  if(JB){JB.emitEvent('saveMidi',{midi:b64(mid),name:fn});toast('Saved to Music \u203a Subrace');return}
+async function saveFile(bytes,fn,mime){
   if(inClaude){
     const d=dlCap||await window.claude.use('downloads').catch(()=>null);
-    if(d){try{await d.save({filename:fn.replace(/\.mid$/,'.zip'),data:zipStore(fn,mid)});toast('Saved ZIP \u2014 inside is '+fn)}
+    if(d){try{await d.save({filename:fn.replace(/\.\w+$/,'.zip'),data:zipStore(fn,bytes)});toast('Saved ZIP \u2014 inside is '+fn)}
       catch(e){toast(e&&e.code==='declined'?'Download cancelled':'Download unavailable here ('+((e&&e.code)||'error')+')')}
       return}
   }
-  const a=document.createElement('a');a.href=URL.createObjectURL(new Blob([mid],{type:'audio/midi'}));a.download=fn;document.body.appendChild(a);a.click();
+  const a=document.createElement('a');a.href=URL.createObjectURL(new Blob([bytes],{type:mime}));a.download=fn;document.body.appendChild(a);a.click();
   setTimeout(()=>{URL.revokeObjectURL(a.href);a.remove()},1500);toast('Downloaded '+fn);
 }
-const b64=u=>{let s='';for(let i=0;i<u.length;i++)s+=String.fromCharCode(u[i]);return btoa(s)};
+async function download(){
+  const mid=buildMidi(),fn=fileName();
+  if(JB){JB.emitEvent('saveMidi',{midi:b64(mid),name:fn});toast('Saved to Music \u203a Subrace');return}
+  await saveFile(mid,fn,'audio/midi');
+}
+const b64=u=>{let s='';for(let i=0;i<u.length;i+=32768)s+=String.fromCharCode.apply(null,u.subarray(i,i+32768));return btoa(s)};
 
 /* ---------- audio ---------- */
-let ac=null,master,duck,synthVol,osc,filt,vca,noise,playing=false,nextT=0,cur=0,timer=null,queue=[],ph=-1;
-function initAudio(){
-  if(ac)return;
-  ac=new(window.AudioContext||window.webkitAudioContext)();
-  master=ac.createGain();master.gain.value=.85;
-  const comp=ac.createDynamicsCompressor();comp.threshold.value=-10;comp.ratio.value=4;master.connect(comp);comp.connect(ac.destination);
-  const sh=ac.createWaveShaper(),c=new Float32Array(1024);for(let i=0;i<1024;i++)c[i]=Math.tanh((i/511.5-1)*1.6);sh.curve=c;
-  duck=ac.createGain();synthVol=ac.createGain();osc=ac.createOscillator();filt=ac.createBiquadFilter();filt.type='lowpass';vca=ac.createGain();vca.gain.value=0;
-  osc.connect(filt);filt.connect(vca);vca.connect(sh);sh.connect(synthVol);synthVol.connect(duck);duck.connect(master);osc.start();
-  noise=ac.createBuffer(1,Math.floor(ac.sampleRate*.4),ac.sampleRate);const d=noise.getChannelData(0);for(let i=0;i<d.length;i++)d[i]=R()*2-1;
-  applySynth();
+let ac=null,L=null,playing=false,nextT=0,cur=0,timer=null,queue=[],ph=-1;
+function makeChain(c,live){
+  const ch={c};
+  ch.master=c.createGain();ch.master.gain.value=.85;
+  if(live){const comp=c.createDynamicsCompressor();comp.threshold.value=-10;comp.ratio.value=4;ch.master.connect(comp);comp.connect(c.destination)}
+  else ch.master.connect(c.destination);
+  const sh=c.createWaveShaper(),cv=new Float32Array(1024);for(let i=0;i<1024;i++)cv[i]=Math.tanh((i/511.5-1)*1.6);sh.curve=cv;
+  ch.duck=c.createGain();ch.vol=c.createGain();ch.vol.gain.value=S.syn.vol;
+  ch.osc=c.createOscillator();ch.osc.type=S.syn.wave;ch.filt=c.createBiquadFilter();ch.filt.type='lowpass';ch.vca=c.createGain();ch.vca.gain.value=0;
+  ch.osc.connect(ch.filt);ch.filt.connect(ch.vca);ch.vca.connect(sh);sh.connect(ch.vol);ch.vol.connect(ch.duck);ch.duck.connect(ch.master);ch.osc.start(0);
+  ch.noise=c.createBuffer(1,Math.floor(c.sampleRate*.4),c.sampleRate);const d=ch.noise.getChannelData(0);for(let i=0;i<d.length;i++)d[i]=R()*2-1;
+  return ch;
 }
-function applySynth(){if(!ac)return;osc.type=S.syn.wave;synthVol.gain.setTargetAtTime(S.syn.vol,ac.currentTime,.02)}
-function voice(t,s,glide,dur,slideOut){
-  const P=S.syn,f=440*2**((s.n-69)/12),g=.16+.3*(s.v/127)*(s.acc?1.15:1);
+function initAudio(){if(ac)return;ac=new(window.AudioContext||window.webkitAudioContext)();L=makeChain(ac,true)}
+function applySynth(){if(!ac)return;L.osc.type=S.syn.wave;L.vol.gain.setTargetAtTime(S.syn.vol,ac.currentTime,.02)}
+function voice(ch,t,s,glide,dur,slideOut,P){
+  const osc=ch.osc,filt=ch.filt,vca=ch.vca,f=440*2**((s.n-69)/12),g=.16+.3*(s.v/127)*(s.acc?1.15:1);
   osc.frequency.cancelScheduledValues(t);
   if(glide)osc.frequency.setTargetAtTime(f,t,.018);else osc.frequency.setValueAtTime(f,t);
   vca.gain.cancelScheduledValues(t);filt.frequency.cancelScheduledValues(t);
@@ -459,27 +487,32 @@ function voice(t,s,glide,dur,slideOut){
     vca.gain.setTargetAtTime(g,t,.002);vca.gain.setTargetAtTime(g*.55,t+.012,P.dec*1.2);
     const peak=Math.min(16000,P.cut+P.env*(s.acc?1.7:1)*(.45+s.v/230));
     filt.frequency.setTargetAtTime(peak,t,.0015);filt.frequency.setTargetAtTime(P.cut,t+.006,P.dec*(s.acc?.45:.33));
-  }else vca.gain.setTargetAtTime(g*.6,t,.01);
+  }else{vca.gain.setTargetAtTime(g*.6,t,.01);filt.frequency.setTargetAtTime(P.cut,t,.02)}
   if(!slideOut)vca.gain.setTargetAtTime(0,t+Math.max(.02,dur),.008);
 }
-function kick(t){
-  const o=ac.createOscillator(),g=ac.createGain();
+function kick(ch,t){
+  const c=ch.c,o=c.createOscillator(),g=c.createGain();
   o.frequency.setValueAtTime(170,t);o.frequency.exponentialRampToValueAtTime(46,t+.06);
-  g.gain.setValueAtTime(1.1,t);g.gain.setTargetAtTime(0,t+.03,.07);o.connect(g);g.connect(master);o.start(t);o.stop(t+.45);
-  duck.gain.cancelScheduledValues(t);duck.gain.setValueAtTime(.35,t);duck.gain.setTargetAtTime(1,t+.04,.05);
+  g.gain.setValueAtTime(1.1,t);g.gain.setTargetAtTime(0,t+.03,.07);o.connect(g);g.connect(ch.master);o.start(t);o.stop(t+.45);
+  ch.duck.gain.cancelScheduledValues(t);ch.duck.gain.setValueAtTime(.35,t);ch.duck.gain.setTargetAtTime(1,t+.04,.05);
 }
-function hat(t){
-  const n=ac.createBufferSource(),hp=ac.createBiquadFilter(),g=ac.createGain();n.buffer=noise;hp.type='highpass';hp.frequency.value=8000;
-  g.gain.setValueAtTime(.2,t);g.gain.setTargetAtTime(0,t+.005,.022);n.connect(hp);hp.connect(g);g.connect(master);n.start(t);n.stop(t+.15);
+function hat(ch,t){
+  const c=ch.c,n=c.createBufferSource(),hp=c.createBiquadFilter(),g=c.createGain();n.buffer=ch.noise;hp.type='highpass';hp.frequency.value=8000;
+  g.gain.setValueAtTime(.2,t);g.gain.setTargetAtTime(0,t+.005,.022);n.connect(hp);hp.connect(g);g.connect(ch.master);n.start(t);n.stop(t+.15);
+}
+function schedStep(ch,i,t,spb,o){
+  const N=steps.length;
+  if(o.kick&&i%4===0)kick(ch,t);
+  if(o.hat&&i%4===2)hat(ch,t);
+  const s=steps[i];
+  if(s.on){const pv=steps[(i-1+N)%N],nx=steps[(i+1)%N];voice(ch,t,s,pv.on&&pv.sl,s.g*spb,s.sl&&nx.on,o.P||S.syn)}
 }
 function tick(){
   const spb=60/S.bpm/4,N=steps.length;
   while(nextT<ac.currentTime+.12){
     if(cur>=N)cur=0;const i=cur;
-    if(S.kick&&i%4===0)kick(nextT);
-    if(S.hat&&i%4===2)hat(nextT);
-    const s=steps[i];
-    if(s.on){const pv=steps[(i-1+N)%N],nx=steps[(i+1)%N];voice(nextT,s,pv.on&&pv.sl,s.g*spb,s.sl&&nx.on)}
+    schedStep(L,i,nextT,spb,{kick:S.kick,hat:S.hat});
+    recCapture(i);
     queue.push({i,t:nextT});nextT+=spb;cur=i+1;
   }
 }
@@ -489,8 +522,9 @@ async function togglePlay(){
   try{if(ac.state==='suspended')await ac.resume()}catch(e){}
   if(playing){
     playing=false;clearInterval(timer);queue=[];ph=-1;
-    const t=ac.currentTime;vca.gain.cancelScheduledValues(t);vca.gain.setTargetAtTime(0,t,.01);
-    updatePlayBtn();onPlayhead();
+    const t=ac.currentTime;L.vca.gain.cancelScheduledValues(t);L.vca.gain.setTargetAtTime(0,t,.01);
+    if(mrec){mrec=null;toast('Knob recording stopped')}
+    updatePlayBtn();onPlayhead();updateExportUI();
   }else{
     playing=true;cur=0;nextT=ac.currentTime+.06;tick();timer=setInterval(tick,25);updatePlayBtn();requestAnimationFrame(loop);
   }
@@ -500,6 +534,86 @@ function loop(){
   let c=ph;while(queue.length&&queue[0].t<=ac.currentTime)c=queue.shift().i;
   if(c!==ph){ph=c;onPlayhead()}
   requestAnimationFrame(loop);
+}
+
+/* ---------- WAV export: knob-move recording, offline render, encoder ---------- */
+let mrec=null,moves=null,lastSeen=-1;
+function recCapture(i){
+  if(!mrec)return;
+  if(!mrec.started){if(i!==0)return;mrec.started=true}
+  const y=S.syn;mrec.data.push({cut:y.cut,res:y.res,env:y.env,dec:y.dec,vol:y.vol});
+  if(mrec.data.length>=mrec.loops*steps.length){
+    moves={data:mrec.data,n:steps.length};mrec=null;S.wav.motion='rec';
+    toast('Knob moves recorded \u2014 press Export WAV');
+  }
+  updateExportUI();
+}
+function recFeed(st){
+  if(!mrec){lastSeen=st;return}
+  const N=steps.length;
+  if(lastSeen<0){lastSeen=st;if(st===0)recCapture(0);return}
+  const d=(st-lastSeen+N)%N;for(let j=1;j<=d;j++)recCapture((lastSeen+j)%N);lastSeen=st;
+}
+async function recMoves(){
+  if(mrec){mrec=null;updateExportUI();toast('Knob recording cancelled');return}
+  mrec={loops:S.wav.loops,data:[],started:false};lastSeen=-1;
+  if(!playing)await togglePlay();
+  updateExportUI();toast('Recording starts at bar 1 \u2014 move Cutoff, Resonance, Env, Decay');
+}
+function motionP(m,k,preN,len){
+  const P={...S.syn};
+  if(m==='rec'&&moves&&moves.data.length){const d=moves.data,dl=d.length;Object.assign(P,d[(((k-preN)%dl)+dl)%dl]);return P}
+  const p=clamp((k-preN)/len,0,1),q=k-preN;let f=0;
+  if(m==='build'){f=-1.5+3.5*p;P.res=Math.min(25,S.syn.res+6*p)}
+  else if(m==='openclose')f=-1.3+3.3*Math.sin(Math.PI*p);
+  else if(m==='lfo1')f=1.3*Math.sin(2*Math.PI*q/16);
+  else if(m==='lfo4')f=1.1*Math.sin(2*Math.PI*q/4);
+  P.cut=clamp(S.syn.cut*2**f,40,16000);
+  P.env=clamp(S.syn.env*2**(f*1.1),0,9000);
+  return P;
+}
+async function renderWav(){
+  const OAC=window.OfflineAudioContext||window.webkitOfflineAudioContext;
+  if(!OAC)throw new Error('offline audio is not supported here');
+  const N=steps.length,spb=60/S.bpm/4,sr=48000,preN=N,len=N*S.wav.loops;
+  const oc=new OAC(2,Math.ceil(((preN+len)*spb+.1)*sr),sr),ch=makeChain(oc,false);
+  for(let k=0;k<preN+len;k++){
+    const P=motionP(S.wav.motion,k,preN,len),t=k*spb;
+    ch.vol.gain.setValueAtTime(P.vol,t);
+    schedStep(ch,k%N,t,spb,{kick:S.wav.drums,hat:S.wav.drums&&S.hat,P});
+  }
+  const buf=await oc.startRendering(),st=Math.round(preN*spb*sr),n=Math.round(len*spb*sr);
+  const out=[0,1].map(c=>buf.getChannelData(c).slice(st,st+n));
+  let pk=0;for(const a of out)for(let i=0;i<a.length;i++){const v=Math.abs(a[i]);if(v>pk)pk=v}
+  if(pk>1e-4){const g=.891/pk;for(const a of out)for(let i=0;i<a.length;i++)a[i]*=g}
+  return{wav:encodeWav(out,sr),silent:pk<=1e-4};
+}
+function encodeWav(chs,sr){
+  const n=chs[0].length,nc=chs.length,bl=n*nc*3,buf=new ArrayBuffer(44+bl),dv=new DataView(buf);
+  const ws=(o,t)=>{for(let i=0;i<t.length;i++)dv.setUint8(o+i,t.charCodeAt(i))};
+  ws(0,'RIFF');dv.setUint32(4,36+bl,true);ws(8,'WAVE');ws(12,'fmt ');dv.setUint32(16,16,true);dv.setUint16(20,1,true);dv.setUint16(22,nc,true);
+  dv.setUint32(24,sr,true);dv.setUint32(28,sr*nc*3,true);dv.setUint16(32,nc*3,true);dv.setUint16(34,24,true);ws(36,'data');dv.setUint32(40,bl,true);
+  let o=44;
+  for(let i=0;i<n;i++)for(let c=0;c<nc;c++){let x=Math.round(Math.max(-1,Math.min(1,chs[c][i]))*8388607);if(x<0)x+=16777216;dv.setUint8(o,x&255);dv.setUint8(o+1,(x>>8)&255);dv.setUint8(o+2,(x>>16)&255);o+=3}
+  return new Uint8Array(buf);
+}
+async function exportWav(){
+  if(S.wav.motion==='rec'&&!(moves&&moves.data.length)){toast('Record your knob moves first, or pick another filter motion');return}
+  const b=$('bWav'),old=b.textContent;b.disabled=true;b.textContent='Rendering\u2026';
+  try{
+    const r=await renderWav();
+    if(r.silent){toast('The render is silent \u2014 check the synth Volume');return}
+    const fn=fileName('wav').replace(/_\d+bars\.wav$/,`_${S.bars*S.wav.loops}bars_${S.wav.motion}.wav`);
+    if(JB){JB.emitEvent('saveWav',{wav:b64(r.wav),name:fn});toast('WAV saved to Music \u203a Subrace \u2014 drag it from the bottom bar');return}
+    await saveFile(r.wav,fn,'audio/wav');
+  }catch(e){toast('WAV export failed: '+((e&&e.message)||e))}
+  finally{b.disabled=false;b.textContent=old}
+}
+function updateExportUI(){
+  segSel('xLoops',S.wav.loops);$('xMotion').value=S.wav.motion;$('xDrums').checked=!!S.wav.drums;
+  const r=$('bRec');r.classList.toggle('on',!!mrec);
+  r.innerHTML=mrec?(mrec.started?`\u25cf Recording bar ${Math.min(mrec.loops*S.bars,Math.floor(mrec.data.length/16)+1)}/${mrec.loops*S.bars}`:'\u25cf Waiting for bar 1\u2026'):'\u25cf Record knob moves';
+  $('xStatus').textContent=moves?`Recorded moves ready: ${Math.round(moves.data.length/16)} bars`:'';
 }
 function updatePlayBtn(){const b=$('bPlay');b.classList.toggle('on',playing);b.innerHTML=(playing?'\u25a0 Stop':'\u25b6 Play')+' <kbd>Space</kbd>'}
 
@@ -582,7 +696,7 @@ function syncUI(){
   segSel('bars',S.bars);segSel('oct',S.oct);
   $('vari').value=S.vari;$('oVar').textContent=S.vari+'%';setP($('vari'));
   $('b2').checked=S.b2;$('kick').checked=S.kick;$('hat').checked=S.hat;$('synOn').checked=S.synthOn!==false;
-  syncSynth();
+  syncSynth();updateExportUI();
 }
 function transpose(d){if(!d)return;steps=steps.map(s=>({...s,n:clamp(s.n+d,0,127)}))}
 function buildUI(){
@@ -610,6 +724,11 @@ function buildUI(){
   $('bMut').addEventListener('click',mutate);
   $('bPlay').addEventListener('click',togglePlay);
   $('bDl').addEventListener('click',download);
+  $('bWav').addEventListener('click',exportWav);
+  $('bRec').addEventListener('click',recMoves);
+  $('xMotion').addEventListener('change',e=>{S.wav.motion=e.target.value;save()});
+  $('xLoops').addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;S.wav.loops=+b.dataset.v;if(mrec&&!mrec.started)mrec.loops=S.wav.loops;updateExportUI();save()});
+  $('xDrums').addEventListener('change',e=>{S.wav.drums=e.target.checked;save()});
   $('bLockAll').addEventListener('click',()=>{locks=steps.map(()=>true);save();render();toast('All steps locked')});
   $('bUnlock').addEventListener('click',()=>{locks=steps.map(()=>false);save();render();toast('Locks cleared')});
   strip.addEventListener('click',e=>{const b=e.target.closest('.step');if(!b)return;const i=+b.dataset.i;
@@ -634,7 +753,7 @@ function buildUI(){
 function start(data){
   let d=data&&data.S?data:null;
   if(!d&&!JB){try{d=JSON.parse(localStorage.getItem('psygen')||'null')}catch(e){d=null}}
-  if(d&&d.S){S={...S,...d.S,syn:{...S.syn,...(d.S.syn||{})}};if(!SCALES[S.scale])S.scale='Phrygian Dominant';if(!STYLES[S.mode]){S.mode='bass';S.style='kbbb'}
+  if(d&&d.S){S={...S,...d.S,syn:{...S.syn,...(d.S.syn||{})},wav:{...S.wav,...(d.S.wav||{})}};if(!SCALES[S.scale])S.scale='Phrygian Dominant';if(!STYLES[S.mode]){S.mode='bass';S.style='kbbb'}
     if(Array.isArray(d.steps)&&d.steps.length===S.bars*16){steps=d.steps;locks=Array.isArray(d.locks)?d.locks.slice(0,steps.length):[]}}
   buildUI();syncUI();
   if(steps.length!==S.bars*16)generate(true);else{info='restored from last session';render();save()}
@@ -644,7 +763,8 @@ if(JB){
     const pl=!!(p&&p.playing);if(pl!==playing){playing=pl;updatePlayBtn()}
     const hb=!!(p&&p.host),bp=+(p&&p.bpm)||0;
     if(hb!==host.on||Math.abs(bp-host.bpm)>.01){host.on=hb;host.bpm=bp;renderLcd()}
-    const st=pl?((p.step|0)%Math.max(1,steps.length)):-1;if(st!==ph){ph=st;onPlayhead()}
+    const st=pl?((p.step|0)%Math.max(1,steps.length)):-1;if(st!==ph){ph=st;onPlayhead();if(pl&&st>=0)recFeed(st)}
+    if(!pl&&mrec&&mrec.started){mrec=null;updateExportUI()}
   });
   let done=false;
   const go=d=>{if(done)return;done=true;let o={};try{o=d&&d.json?JSON.parse(d.json):{}}catch(e){o={}}if(!o||!o.S){o={};S.kick=false}start(o)};

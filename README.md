@@ -1,6 +1,6 @@
 # Psy MIDI Gen
 
-Trance & psytrance MIDI generator: rolling psy basslines, acid 303 leads, Goa / uplifting arps and hooks, with step locks, 25% mutate and standard MIDI export.
+Trance & psytrance MIDI generator with WAV export (the loop rendered through the synth and filter, with filter motion or your recorded knob moves): rolling psy basslines, acid 303 leads, Goa / uplifting arps and hooks, with step locks, 25% mutate and standard MIDI export.
 
 - **Phone / browser (installable app):** https://subracemoty-create.github.io/psy-midi-gen/ - on Android open it in Chrome and choose "Install app".
 - **Mac - plugin "Subrace" (Ableton VST3 + AU, and a standalone app):** paste in Terminal
@@ -10,7 +10,8 @@ Trance & psytrance MIDI generator: rolling psy basslines, acid 303 leads, Goa / 
 ## Using the plugin in Ableton
 - Load **Subrace** (Instruments > Plug-Ins) on a MIDI track. It plays in sync with Ableton's transport using its preview synth.
 - **To drive another synth:** on a second MIDI track set *MIDI From* = the Subrace track, then choose *Subrace* in the lower menu, and set Monitor to *In*. Turn off "Plugin preview synth" if you only want the MIDI.
-- **To get a clip:** drag the "Drag MIDI clip into Ableton" pad into a clip slot or the arrangement.
+- **To get a clip:** drag the "Drag MIDI clip" pad into a clip slot or the arrangement.
+- **To get audio:** pick a filter motion under WAV export (LFO, wobble, open & close, build-up, or your own recorded knob moves), press Export WAV, then drag "Drag WAV (audio)" into an audio track. Files are also saved in Music/Subrace.
 - When Ableton is stopped, the Play button previews the loop at the session tempo.
 
 ## Layout

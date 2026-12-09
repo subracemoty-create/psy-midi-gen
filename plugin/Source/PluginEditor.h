@@ -8,6 +8,7 @@ class DragPad : public juce::Component
 {
 public:
     std::function<juce::File()> makeFile;
+    juce::String label;
     void paint (juce::Graphics&) override;
     void mouseDrag (const juce::MouseEvent&) override;
     void mouseUp (const juce::MouseEvent&) override { dragging = false; }
@@ -30,11 +31,13 @@ private:
     void timerCallback() override;
     std::optional<juce::WebBrowserComponent::Resource> getResource (const juce::String& url);
     void saveMidi();
+    void saveWav (const juce::String& base64, const juce::String& name);
     static juce::File musicFolder();
 
     PsyProcessor& proc;
-    DragPad drag;
-    juce::TextButton saveBtn { "Save .mid to Music folder" };
+    DragPad drag, wavDrag;
+    juce::File lastWav;
+    juce::TextButton saveBtn { "Save .mid file" };
     juce::Label status;
     juce::WebBrowserComponent web;
 

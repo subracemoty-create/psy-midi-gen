@@ -28,7 +28,7 @@ void DragPad::paint (Graphics& g)
 
     g.setColour (inkCol);
     g.setFont (FontOptions (15.0f, Font::bold));
-    g.drawText ("Drag MIDI clip into Ableton", r.toNearestInt(), Justification::centredLeft);
+    g.drawText (label, r.toNearestInt(), Justification::centredLeft);
 }
 
 void DragPad::mouseDrag (const MouseEvent& e)
@@ -67,8 +67,20 @@ PsyEditor::PsyEditor (PsyProcessor& p)
                                       v.getProperty ("name", "").toString());
                })
                .withEventListener ("transport", [this] (var v) { proc.setFreeRun ((bool) v.getProperty ("play", false)); })
-               .withEventListener ("saveMidi", [this] (var) { saveMidi(); }))
+               .withEventListener ("saveMidi", [this] (var) { saveMidi(); })
+               .withEventListener ("saveWav", [this] (var v)
+               {
+                   saveWav (v.getProperty ("wav", "").toString(), v.getProperty ("name", "Subrace.wav").toString());
+               }))
 {
+    drag.label = "Drag MIDI clip";
+    wavDrag.label = "Drag WAV (audio)";
+    wavDrag.makeFile = [this]
+    {
+        if (! lastWav.existsAsFile())
+            status.setText ("Press Export WAV first, then drag the audio from here.", dontSendNotification);
+        return lastWav;
+    };
     drag.makeFile = [this] { return proc.writeMidiTo (File::getSpecialLocation (File::tempDirectory).getChildFile ("Subrace"), false); };
     saveBtn.onClick = [this] { saveMidi(); };
     saveBtn.setColour (TextButton::buttonColourId, panelCol);
@@ -79,6 +91,7 @@ PsyEditor::PsyEditor (PsyProcessor& p)
 
     addAndMakeVisible (web);
     addAndMakeVisible (drag);
+    addAndMakeVisible (wavDrag);
     addAndMakeVisible (saveBtn);
     addAndMakeVisible (status);
 
@@ -107,6 +120,28 @@ void PsyEditor::saveMidi()
     }
     else
         status.setText ("Nothing to save yet - generate a pattern first.", dontSendNotification);
+}
+
+void PsyEditor::saveWav (const String& base64, const String& name)
+{
+    MemoryOutputStream mo;
+    if (base64.isEmpty() || ! Base64::convertFromBase64 (mo, base64) || mo.getDataSize() < 44)
+    {
+        status.setText ("WAV export failed.", dontSendNotification);
+        return;
+    }
+    const File dir = musicFolder();
+    dir.createDirectory();
+    const String legal = File::createLegalFileName (name);
+    const File f = dir.getNonexistentChildFile (legal.upToLastOccurrenceOf (".wav", false, true), ".wav", true);
+    if (f.replaceWithData (mo.getData(), mo.getDataSize()))
+    {
+        lastWav = f;
+        status.setText ("WAV saved: " + f.getFileName() + "  -  drag it from \"Drag WAV\"", dontSendNotification);
+        wavDrag.repaint();
+    }
+    else
+        status.setText ("Could not write the WAV file.", dontSendNotification);
 }
 
 std::optional<WebBrowserComponent::Resource> PsyEditor::getResource (const String& url)
@@ -146,9 +181,11 @@ void PsyEditor::resized()
 {
     auto r = getLocalBounds();
     auto footer = r.removeFromBottom (56).reduced (10, 8);
-    drag.setBounds (footer.removeFromLeft (300));
-    footer.removeFromLeft (10);
-    saveBtn.setBounds (footer.removeFromLeft (220));
+    drag.setBounds (footer.removeFromLeft (220));
+    footer.removeFromLeft (8);
+    wavDrag.setBounds (footer.removeFromLeft (220));
+    footer.removeFromLeft (8);
+    saveBtn.setBounds (footer.removeFromLeft (200));
     footer.removeFromLeft (12);
     status.setBounds (footer);
     web.setBounds (r);
