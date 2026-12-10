@@ -14,6 +14,9 @@ Trance & psytrance MIDI generator with WAV export (the loop rendered through the
 - **To get audio:** pick a filter motion under WAV export (LFO, wobble, open & close, build-up, or your own recorded knob moves), press Export WAV, then drag "Drag WAV (audio)" into an audio track. Files are also saved in Music/Subrace.
 - When Ableton is stopped, the Play button previews the loop at the session tempo.
 
+## Full project write-up
+See [docs/PROJECT_BLUEPRINT.md](docs/PROJECT_BLUEPRINT.md) - everything we built and how, as a skeleton for future projects (Hebrew).
+
 ## Layout
 - `index.html` - the whole app (also embedded inside the plugin)
 - `manifest.webmanifest`, `sw.js`, `icons/` - phone/PWA install
