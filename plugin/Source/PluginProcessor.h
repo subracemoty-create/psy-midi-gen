@@ -55,6 +55,12 @@ public:
     void updateFromUI (const juce::String& json, const juce::String& midiBase64, const juce::String& name);
     juce::String getUIJson() const;
     juce::File writeMidiTo (const juce::File& dir, bool uniqueName) const;
+    void setUiRev (const juce::String& rev);
+    void setWav (juce::MemoryBlock&& data, const juce::String& name, const juce::String& rev);
+    bool hasWav() const;
+    bool isWavFresh() const;   // rendered from the latest pattern/settings
+    juce::String getWavName() const;
+    juce::File ensureWavFile (const juce::File& dir);   // writes the current render once, reuses it after
     void setFreeRun (bool shouldRun) { freeRunRequest.store (shouldRun ? 1 : 0); }
 
     // read by the editor's timer
@@ -78,6 +84,10 @@ private:
     juce::String uiJson;
     juce::MemoryBlock midiBytes;
     juce::String midiName { "PsyGen.mid" };
+    juce::MemoryBlock wavBytes;
+    juce::String wavName { "Subrace.wav" }, wavRev, uiRev;
+    int wavVersion = 0, wavWrittenVersion = -1;
+    juce::File wavWritten;
     std::atomic<int> freeRunRequest { -1 };
 
     // audio thread only

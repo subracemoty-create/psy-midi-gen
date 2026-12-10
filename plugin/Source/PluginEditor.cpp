@@ -18,13 +18,30 @@ void DragPad::paint (Graphics& g)
     PathStrokeType (1.5f).createDashedStroke (p, p, dashes, 2);
     g.fillPath (p);
 
-    // little MIDI-clip glyph
     auto icon = r.removeFromLeft (r.getHeight()).reduced (10.0f);
     g.drawRoundedRectangle (icon, 3.0f, 1.5f);
-    for (int i = 0; i < 4; ++i)
-        g.fillRect (icon.getX() + 3.0f + (float) i * icon.getWidth() / 4.5f,
-                    icon.getY() + 4.0f + (float) ((i * 5) % 9),
-                    icon.getWidth() / 6.0f, 2.5f);
+    if (audioIcon)
+    {
+        // little waveform
+        Path w;
+        const float cy = icon.getCentreY(), x0 = icon.getX() + 3.0f, x1 = icon.getRight() - 3.0f;
+        w.startNewSubPath (x0, cy);
+        for (int i = 1; i <= 12; ++i)
+        {
+            const float x = x0 + (x1 - x0) * (float) i / 12.0f;
+            const float a = (icon.getHeight() * 0.35f) * std::sin ((float) i * 1.9f) * (i % 3 == 0 ? 0.4f : 1.0f);
+            w.lineTo (x, cy + a);
+        }
+        g.strokePath (w, PathStrokeType (1.5f));
+    }
+    else
+    {
+        // little MIDI-clip glyph
+        for (int i = 0; i < 4; ++i)
+            g.fillRect (icon.getX() + 3.0f + (float) i * icon.getWidth() / 4.5f,
+                        icon.getY() + 4.0f + (float) ((i * 5) % 9),
+                        icon.getWidth() / 6.0f, 2.5f);
+    }
 
     g.setColour (inkCol);
     g.setFont (FontOptions (15.0f, Font::bold));
@@ -34,12 +51,10 @@ void DragPad::paint (Graphics& g)
 void DragPad::mouseDrag (const MouseEvent& e)
 {
     if (dragging || e.getDistanceFromDragStart() < 4) return;
-    dragging = true;
+    dragging = true;   // stays true until the mouse is released, so one gesture = one attempt
     const File f = makeFile ? makeFile() : File();
     if (f.existsAsFile())
-        DragAndDropContainer::performExternalDragDropOfFiles ({ f.getFullPathName() }, false, this, [this] { dragging = false; });
-    else
-        dragging = false;
+        DragAndDropContainer::performExternalDragDropOfFiles ({ f.getFullPathName() }, false, this);
 }
 
 //==============================================================================
@@ -62,29 +77,46 @@ PsyEditor::PsyEditor (PsyProcessor& p)
                })
                .withEventListener ("state", [this] (var v)
                {
+                   proc.setUiRev (v.getProperty ("rev", "").toString());
                    proc.updateFromUI (v.getProperty ("json", "").toString(),
                                       v.getProperty ("midi", "").toString(),
                                       v.getProperty ("name", "").toString());
                })
                .withEventListener ("transport", [this] (var v) { proc.setFreeRun ((bool) v.getProperty ("play", false)); })
                .withEventListener ("saveMidi", [this] (var) { saveMidi(); })
-               .withEventListener ("saveWav", [this] (var v)
-               {
-                   saveWav (v.getProperty ("wav", "").toString(), v.getProperty ("name", "Subrace.wav").toString());
-               }))
+               .withEventListener ("wav", [this] (var v) { onWavFromUI (v); }))
 {
     drag.label = "Drag MIDI clip";
+    drag.makeFile = [this]
+    {
+        // Ableton copies MIDI into the clip, so a temp file is fine here
+        return proc.writeMidiTo (File::getSpecialLocation (File::tempDirectory).getChildFile ("Subrace"), false);
+    };
+
     wavDrag.label = "Drag WAV (audio)";
+    wavDrag.audioIcon = true;
     wavDrag.makeFile = [this]
     {
-        if (! lastWav.existsAsFile())
-            status.setText ("Press Export WAV first, then drag the audio from here.", dontSendNotification);
-        return lastWav;
+        // Ableton links to audio files instead of copying them, so the WAV goes to a permanent folder
+        if (! proc.isWavFresh())
+        {
+            status.setText ("Rendering the WAV for your latest change - drag again in a second.", dontSendNotification);
+            requestWav (false);
+            return File();
+        }
+        const File f = proc.ensureWavFile (musicFolder());
+        status.setText (f.existsAsFile() ? "Dragging " + f.getFileName() + "  (also kept in Music/Subrace)"
+                                         : String ("Could not write the WAV to Music/Subrace."), dontSendNotification);
+        return f;
     };
-    drag.makeFile = [this] { return proc.writeMidiTo (File::getSpecialLocation (File::tempDirectory).getChildFile ("Subrace"), false); };
+
     saveBtn.onClick = [this] { saveMidi(); };
-    saveBtn.setColour (TextButton::buttonColourId, panelCol);
-    saveBtn.setColour (TextButton::textColourOffId, inkCol);
+    saveWavBtn.onClick = [this] { saveWav(); };
+    for (auto* b : { &saveBtn, &saveWavBtn })
+    {
+        b->setColour (TextButton::buttonColourId, panelCol);
+        b->setColour (TextButton::textColourOffId, inkCol);
+    }
     status.setColour (Label::textColourId, muteCol);
     status.setFont (FontOptions (14.0f));
     status.setText ("Load on a MIDI track. Route MIDI to other tracks: MIDI From > this track > Subrace.", dontSendNotification);
@@ -93,10 +125,11 @@ PsyEditor::PsyEditor (PsyProcessor& p)
     addAndMakeVisible (drag);
     addAndMakeVisible (wavDrag);
     addAndMakeVisible (saveBtn);
+    addAndMakeVisible (saveWavBtn);
     addAndMakeVisible (status);
 
     setResizable (true, true);
-    setResizeLimits (760, 560, 2600, 1800);
+    setResizeLimits (860, 560, 2600, 1800);
     setSize (1180, 820);
 
     web.goToURL (WebBrowserComponent::getResourceProviderRoot());
@@ -122,26 +155,48 @@ void PsyEditor::saveMidi()
         status.setText ("Nothing to save yet - generate a pattern first.", dontSendNotification);
 }
 
-void PsyEditor::saveWav (const String& base64, const String& name)
+void PsyEditor::saveWav()
 {
-    MemoryOutputStream mo;
-    if (base64.isEmpty() || ! Base64::convertFromBase64 (mo, base64) || mo.getDataSize() < 44)
+    if (! proc.isWavFresh())
     {
-        status.setText ("WAV export failed.", dontSendNotification);
+        pendingWavSave = true;
+        status.setText ("Rendering the WAV...", dontSendNotification);
+        requestWav (true);
         return;
     }
-    const File dir = musicFolder();
-    dir.createDirectory();
-    const String legal = File::createLegalFileName (name);
-    const File f = dir.getNonexistentChildFile (legal.upToLastOccurrenceOf (".wav", false, true), ".wav", true);
-    if (f.replaceWithData (mo.getData(), mo.getDataSize()))
+    const File f = proc.ensureWavFile (musicFolder());
+    if (f.existsAsFile())
     {
-        lastWav = f;
-        status.setText ("WAV saved: " + f.getFileName() + "  -  drag it from \"Drag WAV\"", dontSendNotification);
-        wavDrag.repaint();
+        status.setText ("Saved " + f.getFileName() + " in Music/Subrace", dontSendNotification);
+        f.revealToUser();
     }
     else
-        status.setText ("Could not write the WAV file.", dontSendNotification);
+        status.setText ("Could not write the WAV to Music/Subrace.", dontSendNotification);
+}
+
+void PsyEditor::requestWav (bool save)
+{
+    web.emitEventIfBrowserIsVisible ("requestWav", makeObj ({ { "save", save } }));
+}
+
+void PsyEditor::onWavFromUI (const var& v)
+{
+    MemoryOutputStream mo;
+    const String b64 = v.getProperty ("wav", "").toString();
+    if (b64.isEmpty() || ! Base64::convertFromBase64 (mo, b64) || mo.getDataSize() <= 44)
+    {
+        status.setText ("WAV render failed.", dontSendNotification);
+        return;
+    }
+    proc.setWav (mo.getMemoryBlock(), v.getProperty ("name", "Subrace.wav").toString(), v.getProperty ("rev", "").toString());
+
+    if ((bool) v.getProperty ("save", false) || pendingWavSave)
+    {
+        pendingWavSave = false;
+        saveWav();   // re-requests a render (and stays pending) if the pattern changed meanwhile
+    }
+    else
+        status.setText ("WAV ready: " + proc.getWavName() + " - drag it or press Save .wav file", dontSendNotification);
 }
 
 std::optional<WebBrowserComponent::Resource> PsyEditor::getResource (const String& url)
@@ -181,11 +236,13 @@ void PsyEditor::resized()
 {
     auto r = getLocalBounds();
     auto footer = r.removeFromBottom (56).reduced (10, 8);
-    drag.setBounds (footer.removeFromLeft (220));
+    drag.setBounds (footer.removeFromLeft (190));
     footer.removeFromLeft (8);
-    wavDrag.setBounds (footer.removeFromLeft (220));
+    wavDrag.setBounds (footer.removeFromLeft (200));
+    footer.removeFromLeft (10);
+    saveBtn.setBounds (footer.removeFromLeft (140));
     footer.removeFromLeft (8);
-    saveBtn.setBounds (footer.removeFromLeft (200));
+    saveWavBtn.setBounds (footer.removeFromLeft (140));
     footer.removeFromLeft (12);
     status.setBounds (footer);
     web.setBounds (r);

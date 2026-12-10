@@ -3,13 +3,15 @@
 #include <optional>
 #include "PluginProcessor.h"
 
-// The "drag me" pad: dragging it drops the current pattern as a .mid clip into Ableton.
+// A "drag me" pad: dragging it drops a file (MIDI clip or WAV audio) into Ableton.
 class DragPad : public juce::Component
 {
 public:
     std::function<juce::File()> makeFile;
     juce::String label;
+    bool audioIcon = false;
     void paint (juce::Graphics&) override;
+    void mouseDown (const juce::MouseEvent&) override { dragging = false; }
     void mouseDrag (const juce::MouseEvent&) override;
     void mouseUp (const juce::MouseEvent&) override { dragging = false; }
     void mouseEnter (const juce::MouseEvent&) override { hover = true; repaint(); }
@@ -31,16 +33,18 @@ private:
     void timerCallback() override;
     std::optional<juce::WebBrowserComponent::Resource> getResource (const juce::String& url);
     void saveMidi();
-    void saveWav (const juce::String& base64, const juce::String& name);
+    void saveWav();
+    void requestWav (bool save);
+    void onWavFromUI (const juce::var& v);
     static juce::File musicFolder();
 
     PsyProcessor& proc;
     DragPad drag, wavDrag;
-    juce::File lastWav;
-    juce::TextButton saveBtn { "Save .mid file" };
+    juce::TextButton saveBtn { "Save .mid file" }, saveWavBtn { "Save .wav file" };
     juce::Label status;
     juce::WebBrowserComponent web;
 
+    bool pendingWavSave = false;
     int lastStep = -2, ticks = 0;
     bool lastPlaying = false, lastHost = false;
     double lastBpm = -1.0;

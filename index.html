@@ -238,7 +238,7 @@ const STYLES={bass:[['kbbb','Rolling K-B-B-B'],['gallop','Gallop K-_-B-B'],['dri
 const PRESETS={bass:{wave:'sawtooth',cut:380,res:6,env:1500,dec:.14,vol:.8},acid:{wave:'sawtooth',cut:240,res:19,env:3400,dec:.32,vol:.7},melody:{wave:'square',cut:1500,res:3,env:2600,dec:.35,vol:.6}};
 let S={root:6,scale:'Phrygian Dominant',mode:'bass',style:'kbbb',bpm:138,bars:4,oct:0,vari:40,b2:true,kick:true,hat:false,synthOn:true,syn:{...PRESETS.bass},wav:{loops:1,motion:'lfo1',drums:false}};
 const JB=(window.__JUCE__&&window.__JUCE__.backend&&typeof window.__JUCE__.backend.emitEvent==='function')?window.__JUCE__.backend:null;
-let host={on:false,bpm:0},sendT=null;
+let host={on:false,bpm:0},sendT=null,rev=0;const sid=Math.random().toString(36).slice(2,8);
 let steps=[],locks=[],flash=new Map(),info='';
 
 /* ---------- helpers ---------- */
@@ -544,7 +544,7 @@ function recCapture(i){
   const y=S.syn;mrec.data.push({cut:y.cut,res:y.res,env:y.env,dec:y.dec,vol:y.vol});
   if(mrec.data.length>=mrec.loops*steps.length){
     moves={data:mrec.data,n:steps.length};mrec=null;S.wav.motion='rec';
-    toast('Knob moves recorded \u2014 press Export WAV');
+    toast('Knob moves recorded \u2014 press Export WAV');save();
   }
   updateExportUI();
 }
@@ -603,11 +603,29 @@ async function exportWav(){
   try{
     const r=await renderWav();
     if(r.silent){toast('The render is silent \u2014 check the synth Volume');return}
-    const fn=fileName('wav').replace(/_\d+bars\.wav$/,`_${S.bars*S.wav.loops}bars_${S.wav.motion}.wav`);
-    if(JB){JB.emitEvent('saveWav',{wav:b64(r.wav),name:fn});toast('WAV saved to Music \u203a Subrace \u2014 drag it from the bottom bar');return}
+    const fn=wavName();
+    if(JB){JB.emitEvent('wav',{wav:b64(r.wav),name:fn,save:true,rev:sid+'-'+rev});toast('WAV saved to Music \u203a Subrace');return}
     await saveFile(r.wav,fn,'audio/wav');
   }catch(e){toast('WAV export failed: '+((e&&e.message)||e))}
   finally{b.disabled=false;b.textContent=old}
+}
+function wavName(){
+  const m=S.wav.motion==='rec'&&!(moves&&moves.data.length)?'static':S.wav.motion;
+  return fileName('wav').replace(/_\d+bars\.wav$/,`_${S.bars*S.wav.loops}bars_${m}.wav`);
+}
+// Plugin only: keep a fresh WAV in the plugin so "Drag WAV" / "Save .wav file" always have audio ready
+let wavT=null,wavBusy=false,wavQueued=false,wavSaveQ=false;
+function autoWav(){if(!JB)return;clearTimeout(wavT);wavT=setTimeout(()=>pushWav(false),700)}
+async function pushWav(save){
+  if(!JB)return;
+  if(wavBusy){wavQueued=true;wavSaveQ=wavSaveQ||save;return}
+  wavBusy=true;
+  try{
+    const myRev=sid+'-'+rev,r=await renderWav();
+    if(!r.silent)JB.emitEvent('wav',{wav:b64(r.wav),name:wavName(),save:!!save,rev:myRev});
+    else if(save)toast('The render is silent \u2014 check the synth Volume');
+  }catch(e){if(save)toast('WAV render failed: '+((e&&e.message)||e))}
+  finally{wavBusy=false;if(wavQueued){const sv=wavSaveQ;wavQueued=false;wavSaveQ=false;pushWav(sv)}}
 }
 function updateExportUI(){
   segSel('xLoops',S.wav.loops);$('xMotion').value=S.wav.motion;$('xDrums').checked=!!S.wav.drums;
@@ -675,7 +693,7 @@ function onPlayhead(){
 let tt=null;
 function toast(m){const t=$('toast');t.textContent=m;t.classList.add('show');clearTimeout(tt);tt=setTimeout(()=>t.classList.remove('show'),2200)}
 function save(){
-  if(JB){clearTimeout(sendT);sendT=setTimeout(()=>{try{JB.emitEvent('state',{json:JSON.stringify({S,steps,locks}),midi:b64(buildMidi()),name:fileName()})}catch(e){}},30);return}
+  if(JB){rev++;clearTimeout(sendT);sendT=setTimeout(()=>{try{JB.emitEvent('state',{json:JSON.stringify({S,steps,locks}),midi:b64(buildMidi()),name:fileName(),rev:sid+'-'+rev})}catch(e){}},30);autoWav();return}
   try{localStorage.setItem('psygen',JSON.stringify({S,steps,locks}))}catch(e){}
 }
 const setP=el=>el.style.setProperty('--p',((el.value-el.min)/(el.max-el.min)*100)+'%');
@@ -768,6 +786,7 @@ if(JB){
   });
   let done=false;
   const go=d=>{if(done)return;done=true;let o={};try{o=d&&d.json?JSON.parse(d.json):{}}catch(e){o={}}if(!o||!o.S){o={};S.kick=false}start(o)};
+  JB.addEventListener('requestWav',p=>{clearTimeout(wavT);pushWav(!!(p&&p.save))});
   JB.addEventListener('restore',go);JB.emitEvent('ready',{});setTimeout(()=>go(null),1500);
 }else{
   if(window.claude&&window.claude.hot&&window.claude.hot.snapshot)window.claude.hot.snapshot(()=>({S,steps,locks}));

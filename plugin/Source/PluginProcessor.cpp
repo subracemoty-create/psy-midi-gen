@@ -278,6 +278,54 @@ File PsyProcessor::writeMidiTo (const File& dir, bool uniqueName) const
     return f.replaceWithData (midiBytes.getData(), midiBytes.getSize()) ? f : File();
 }
 
+void PsyProcessor::setUiRev (const String& rev)
+{
+    const ScopedLock sl (uiLock);
+    uiRev = rev;
+}
+
+bool PsyProcessor::isWavFresh() const
+{
+    const ScopedLock sl (uiLock);
+    return wavBytes.getSize() > 44 && wavRev == uiRev;
+}
+
+void PsyProcessor::setWav (MemoryBlock&& data, const String& name, const String& rev)
+{
+    const ScopedLock sl (uiLock);
+    wavBytes = std::move (data);
+    wavRev = rev;
+    if (name.isNotEmpty()) wavName = File::createLegalFileName (name);
+    ++wavVersion;
+}
+
+bool PsyProcessor::hasWav() const
+{
+    const ScopedLock sl (uiLock);
+    return wavBytes.getSize() > 44;
+}
+
+String PsyProcessor::getWavName() const
+{
+    const ScopedLock sl (uiLock);
+    return wavName;
+}
+
+File PsyProcessor::ensureWavFile (const File& dir)
+{
+    const ScopedLock sl (uiLock);
+    if (wavBytes.getSize() <= 44) return {};
+    if (wavWrittenVersion == wavVersion && wavWritten.existsAsFile()) return wavWritten;
+    if (! dir.createDirectory()) return {};
+    File f = dir.getChildFile (wavName);
+    if (f.exists())
+        f = dir.getNonexistentChildFile (f.getFileNameWithoutExtension(), ".wav", true);
+    if (! f.replaceWithData (wavBytes.getData(), wavBytes.getSize())) return {};
+    wavWritten = f;
+    wavWrittenVersion = wavVersion;
+    return f;
+}
+
 void PsyProcessor::getStateInformation (MemoryBlock& dest)
 {
     MemoryOutputStream mo (dest, false);
