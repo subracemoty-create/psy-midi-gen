@@ -1,0 +1,1178 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>GOA CALL &amp; RESPONSE // PSY-GENERATOR</title>
+<meta name="claude:search" content="A Goa trance call-and-response melody generator with built-in Web Audio synths: by default both phrases share one acid 303 voice in the same bass register, or both share an FM psy lead, or the call takes the 303 and the answer the FM lead. Pick root, exotic scale, tempo and groove, lock or mutate each phrase, reverse it as MIDI or as a reversed-reverb suck-back, and export MIDI or WAV for Ableton. Dark studio-hardware console with a live cyan and magenta step visualizer.">
+<style>
+:root{color-scheme:dark;--bg:#0d0e12;--panel:#14161c;--line:#252832;--ink:#d4d7e0;--dim:#737887;--cyan:#00f0ff;--mag:#ff2a85;--mono:ui-monospace,"SF Mono","JetBrains Mono",Menlo,Consolas,monospace;--sans:system-ui,-apple-system,"Segoe UI",Roboto,Helvetica,Arial,sans-serif}
+*{box-sizing:border-box;min-width:0}
+html,body{margin:0;background:var(--bg);color:var(--ink)}
+body{font:14px/1.45 var(--sans);overflow-x:clip;min-height:100vh;background:radial-gradient(900px 420px at 15% -8%,rgba(0,240,255,.07),transparent 60%),radial-gradient(900px 420px at 85% -8%,rgba(255,42,133,.07),transparent 60%),var(--bg);-webkit-tap-highlight-color:transparent}
+button,select,input{font:inherit;color:inherit}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+</style>
+</head>
+<body>
+<style>
+/* ---------- RACK FRAME: fits one desktop screen ---------- */
+.app{max-width:1720px;margin:0 auto;padding:8px 10px;display:flex;flex-direction:column;gap:6px}
+
+.top{display:flex;align-items:center;gap:8px 14px;flex-wrap:wrap;padding:0 2px}
+h1{margin:0;font:800 15px/1 var(--sans);letter-spacing:.05em;color:#f1f3f8;white-space:nowrap}
+h1 .c{color:var(--cyan);text-shadow:0 0 12px rgba(0,240,255,.55)}
+h1 .m{color:var(--mag);text-shadow:0 0 12px rgba(255,42,133,.55)}
+h1 .s{color:#5d6271;font-weight:500}
+.mode{display:flex;align-items:center;gap:8px;margin-inline:auto}
+.lbl{font:700 10px/1 var(--sans);letter-spacing:.08em;color:#7d8394;white-space:nowrap}
+.topr{display:flex;align-items:center;gap:10px}
+#scope{display:block;width:150px;height:28px;border-radius:6px;background:#08090c;border:1px solid #1e2129}
+#status{font:11px var(--mono);color:var(--dim);white-space:nowrap}
+.btn{appearance:none;-webkit-appearance:none;min-height:30px;background:linear-gradient(180deg,#1f222b,#191b22);border:1px solid #2d313c;color:#dde0e8;font:600 11px/1 var(--sans);letter-spacing:.04em;padding:6px 9px;border-radius:7px;cursor:pointer;transition:border-color .15s,box-shadow .15s,background .15s,transform .05s;box-shadow:inset 0 -2px 0 rgba(0,0,0,.35),inset 0 1px 0 rgba(255,255,255,.04);display:inline-flex;align-items:center;justify-content:center;gap:6px;user-select:none;-webkit-user-select:none;white-space:nowrap}
+.btn:hover{border-color:rgba(var(--rgb),.55)}
+.btn:active{transform:translateY(1px)}
+.btn:focus-visible,select:focus-visible,input:focus-visible{outline:2px solid var(--acc);outline-offset:1px}
+.btn .led{width:6px;height:6px;border-radius:50%;background:#353944;flex:none}
+.btn.on{border-color:var(--acc);color:#fff;background:linear-gradient(180deg,rgba(var(--rgb),.18),rgba(var(--rgb),.07));box-shadow:0 0 0 1px rgba(var(--rgb),.3),0 0 12px rgba(var(--rgb),.25),inset 0 0 10px rgba(var(--rgb),.12)}
+.btn.on .led{background:var(--acc);box-shadow:0 0 7px var(--acc)}
+.btn:disabled{opacity:.42;cursor:not-allowed}
+.btn.shake{animation:shake .3s}
+@keyframes shake{25%{transform:translateX(-4px)}75%{transform:translateX(4px)}}
+.seg{display:flex;gap:3px}
+.seg .btn{flex:1 1 0;padding:6px 5px;font-family:var(--mono);font-size:11px}
+.seg.syn .btn{font-family:var(--sans);min-width:92px}
+.seg.syn .btn.on{background:linear-gradient(90deg,rgba(0,240,255,.18),rgba(255,42,133,.18));border-color:#fff;box-shadow:-6px 0 14px rgba(0,240,255,.2),6px 0 14px rgba(255,42,133,.2)}
+:root{--acc:#e6e8f0;--rgb:230,232,240}
+@media(pointer:coarse){.btn{min-height:38px}}
+</style>
+<div class="app">
+<header class="top">
+  <h1><span class="c">GOA CALL</span> <span class="s">&amp;</span> <span class="m">RESPONSE</span> <span class="s">// PSY-GENERATOR</span></h1>
+  <div class="mode">
+    <span class="lbl">SOUND MODE</span>
+    <div class="seg syn" data-seg="synthMode" data-opts="u303:UNIFIED 303,ulead:UNIFIED LEAD,dual:DUAL SPLIT"></div>
+  </div>
+  <div class="topr"><canvas id="scope" aria-label="Master output scope"></canvas><span id="status">Audio sleeps until first click</span></div>
+</header>
+
+<style>
+/* ---------- TRANSPORT RACK ---------- */
+.bar{display:flex;flex-wrap:wrap;align-items:center;gap:6px 0;padding:6px 6px;border:1px solid var(--line);border-radius:10px;background:linear-gradient(180deg,#171920,#111217);box-shadow:inset 0 1px 0 rgba(255,255,255,.05),0 8px 20px rgba(0,0,0,.35)}
+.cell{display:flex;align-items:center;gap:4px;padding:0 7px;border-left:1px solid #23262f}
+.cell:first-child{border-left:0;padding-left:0}
+.play{min-width:70px;font-size:12px;letter-spacing:.1em;background:linear-gradient(90deg,rgba(0,240,255,.14),rgba(255,42,133,.14)),#181a21;border-color:#3a3f4c}
+.reset{border-color:#ffd166;color:#ffe3a3;background:linear-gradient(180deg,rgba(255,209,102,.16),rgba(255,209,102,.05));box-shadow:0 0 10px rgba(255,209,102,.18),inset 0 -2px 0 rgba(0,0,0,.35)}
+.reset:hover{border-color:#ffe3a3;box-shadow:0 0 16px rgba(255,209,102,.35)}
+.play.on{border-color:#fff;color:#fff;box-shadow:-8px 0 16px rgba(0,240,255,.3),8px 0 16px rgba(255,42,133,.3)}
+select.sel{appearance:none;-webkit-appearance:none;min-height:30px;background:#1a1c23 url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='9' height='5'%3E%3Cpath d='M0 0l4.5 5 4.5-5z' fill='%23aab'/%3E%3C/svg%3E") no-repeat right 8px center;border:1px solid #2d313c;border-radius:7px;padding:5px 24px 5px 9px;font:600 12px var(--sans);color:#eef0f5}
+#root{width:56px;font-family:var(--mono)}
+#scale{max-width:166px}
+.scale-notes{font:11px var(--mono);color:#9aa0ae;letter-spacing:.03em;word-spacing:2px;white-space:nowrap}
+@media(max-width:1700px){.scale-notes{display:none}}
+.bpmv{font:700 17px/1 var(--mono);color:#fff;min-width:34px;text-align:center}
+.cell input[type=range]{width:74px}
+.cell .btn.sq{width:28px;padding:0;font-size:14px}
+.exp .btn{padding:6px 7px}
+@media(max-width:1100px){.bar .lbl{display:none}.cell{padding:0 5px}}
+.bar .seg .btn{padding:6px 5px}
+#wavLoops{width:56px}
+</style>
+<div class="bar">
+  <div class="cell">
+    <button class="btn play" id="play">▶ PLAY</button>
+    <button class="btn" id="gen" title="Regenerate unlocked sections (G)">⟳ GENERATE</button>
+    <button class="btn" id="mutBoth" title="Mutate unlocked sections (M)">≈ MUTATE</button>
+    <button class="btn reset" id="resetArp" title="Reset everything to a clean 16-step Goa arp and generate a fresh pattern (D)">↺ DEFAULT ARP</button>
+  </div>
+  <div class="cell">
+    <span class="lbl">KEY</span>
+    <select class="sel" id="root" aria-label="Root note"></select>
+    <select class="sel" id="scale" aria-label="Scale"></select>
+    <span class="scale-notes" id="scaleNotes"></span>
+  </div>
+  <div class="cell">
+    <span class="lbl">BPM</span>
+    <button class="btn sq" id="bpmDn" aria-label="Tempo down">−</button>
+    <input type="range" min="135" max="152" step="1" data-bind="bpm" aria-label="BPM">
+    <span class="bpmv" id="bpmVal">142</span>
+    <button class="btn sq" id="bpmUp" aria-label="Tempo up">+</button>
+  </div>
+  <div class="cell">
+    <span class="lbl">GROOVE</span>
+    <div class="seg" data-seg="mode" data-opts="straight:16THS,triplet:1/16T,gallop:GALLOP"></div>
+  </div>
+  <div class="cell exp" title="MIDI: 96 PPQ, call and response stay aligned to the loop. WAV: 44.1 kHz / 16-bit stereo, seamless loop with tails wrapped.">
+    <span class="lbl">MIDI</span>
+    <button class="btn" data-exp="full">⬇ FULL</button>
+    <button class="btn" data-exp="call" style="--acc:var(--cyan);--rgb:0,240,255;color:#9ff8ff">CALL</button>
+    <button class="btn" data-exp="resp" style="--acc:var(--mag);--rgb:255,42,133;color:#ffb3d0">RESP</button>
+    <span class="lbl" style="margin-left:4px">WAV</span>
+    <select class="sel" id="wavLoops" aria-label="Loops in WAV"><option value="1">×1</option><option value="2">×2</option><option value="4">×4</option></select>
+    <button class="btn" id="expWav">⬇ WAV</button>
+  </div>
+</div>
+
+<style>
+/* ---------- VISUALIZER (half height) ---------- */
+.viz{position:relative;border:1px solid var(--line);border-radius:10px;background:linear-gradient(180deg,#07080b,#0b0c10);padding:4px 6px;flex:none}
+.viz canvas{display:block;width:100%;height:clamp(96px,15vh,150px)}
+.vzo{position:absolute;top:5px;right:10px;font:10px var(--mono);color:var(--dim);pointer-events:none;background:rgba(7,8,11,.75);padding:1px 4px;border-radius:4px}
+.vzo b{color:#e8eaf0;font-weight:600}
+@media(max-width:900px){.vzo .li{display:none}}
+</style>
+<div class="viz">
+  <canvas id="viz" aria-label="Live step visualizer"></canvas>
+  <div class="vzo"><span class="li"><span id="loopInfo">—</span> · </span><span id="vzStep">STEP <b>--</b></span></div>
+</div>
+
+<style>
+/* ---------- 3-COLUMN CONSOLE: CALL | SHARED SYNTH & FX | RESPONSE ---------- */
+.console{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.4fr) minmax(0,1fr);gap:8px;align-items:stretch;flex:none}
+@media(max-width:719px){.console{grid-template-columns:minmax(0,1fr)}}
+.panel{position:relative;background:linear-gradient(180deg,#171920,#101116);border:1px solid var(--line);border-radius:10px;padding:8px 10px;box-shadow:inset 0 1px 0 rgba(255,255,255,.05),0 10px 24px rgba(0,0,0,.4);display:flex;flex-direction:column;gap:4px}
+.panel::before{content:"";position:absolute;top:-1px;left:14px;right:14px;height:2px;border-radius:2px;background:var(--acc);box-shadow:0 0 12px rgba(var(--rgb),.8);opacity:.85}
+.panel.call{--acc:var(--cyan);--rgb:0,240,255}
+.panel.resp{--acc:var(--mag);--rgb:255,42,133}
+.panel.synth{--acc:#e9ecf5;--rgb:233,236,245}
+.panel.synth::before{background:linear-gradient(90deg,var(--cyan),var(--mag));box-shadow:-10px 0 14px rgba(0,240,255,.5),10px 0 14px rgba(255,42,133,.5)}
+.ph{display:flex;align-items:center;gap:7px;flex-wrap:wrap;min-height:20px}
+.ttl{font:800 13px/1 var(--sans);letter-spacing:.06em;color:var(--acc);text-shadow:0 0 10px rgba(var(--rgb),.45);white-space:nowrap}
+.eng{font:10px var(--mono);color:var(--dim);white-space:nowrap}
+.badge{font:10px var(--mono);color:#cfd3de;border:1px solid #2d313c;border-radius:20px;padding:2px 7px;white-space:nowrap;background:#0f1015;margin-left:auto}
+.gl{font:700 10px/1 var(--sans);letter-spacing:.06em;color:#7d8394;display:flex;align-items:center;justify-content:space-between;gap:8px;margin-top:3px;min-height:14px}
+.gl>span{white-space:nowrap}
+.gl i{font-style:normal;color:var(--acc);font-weight:600;letter-spacing:.02em;opacity:.85}
+.gl .seg{flex:0 1 150px}
+.gl .seg .btn{min-height:22px;padding:3px 5px;font-size:10px}
+.row{display:grid;grid-template-columns:repeat(var(--n,2),minmax(0,1fr));gap:4px}
+.row .btn{padding:6px 4px}
+.seg.len .btn{flex-direction:column;gap:2px;padding:3px 1px;min-height:32px;min-width:0}
+.seg.len .btn b{font:600 12px/1 var(--mono)}
+.seg.len .btn small{font:9px/1 var(--sans);color:var(--dim);letter-spacing:0}
+.seg.len .btn.on small{color:var(--acc)}
+.ctl{display:grid;grid-template-columns:66px minmax(0,1fr) 28px;align-items:center;gap:7px;height:21px}
+.ctl label{font:11px var(--sans);color:#9aa0ae;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.ctl output{font:11px var(--mono);color:#e6e8ef;text-align:right}
+input[type=range]{-webkit-appearance:none;appearance:none;width:100%;height:20px;background:transparent;margin:0;cursor:pointer}
+input[type=range]::-webkit-slider-runnable-track{height:3px;border-radius:3px;background:linear-gradient(90deg,var(--acc) 0,var(--acc) var(--p,50%),#2a2e38 var(--p,50%));box-shadow:0 0 6px rgba(var(--rgb),.2)}
+input[type=range]::-webkit-slider-thumb{-webkit-appearance:none;width:11px;height:16px;margin-top:-6.5px;border-radius:4px;background:linear-gradient(180deg,#454a58,#1d2028);border:1px solid var(--acc);box-shadow:0 0 8px rgba(var(--rgb),.55)}
+input[type=range]::-moz-range-track{height:3px;border-radius:3px;background:#2a2e38}
+input[type=range]::-moz-range-progress{height:3px;border-radius:3px;background:var(--acc)}
+input[type=range]::-moz-range-thumb{width:10px;height:15px;border-radius:4px;background:linear-gradient(180deg,#454a58,#1d2028);border:1px solid var(--acc);box-shadow:0 0 8px rgba(var(--rgb),.55)}
+@media(pointer:coarse){.ctl{height:34px}input[type=range]{height:32px}}
+.revstat{font:10px var(--mono);color:var(--dim);display:flex;align-items:center;gap:6px;min-height:13px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.revstat::before{content:"";width:5px;height:5px;border-radius:50%;background:#353944;flex:none}
+.revstat.arm{color:var(--acc)}.revstat.arm::before{background:var(--acc);box-shadow:0 0 6px var(--acc)}
+.revstat.busy{color:#ffd166}.revstat.busy::before{background:#ffd166;animation:blink .5s infinite alternate}
+@keyframes blink{to{opacity:.2}}
+.sgrid{display:grid;grid-template-columns:repeat(auto-fit,minmax(210px,1fr));gap:0 16px;align-items:start}
+.vgrp,.fxgrp{display:flex;flex-direction:column}
+.fxgrp .gl i{color:#9ff8ff}
+#editTabs{flex:0 1 150px}
+#editTabs .btn{min-height:22px;padding:3px 6px;font-size:10px}
+[hidden]{display:none!important}
+.toast{position:fixed;left:50%;bottom:18px;transform:translate(-50%,30px);opacity:0;background:#1c1f27;border:1px solid #3a3f4c;color:#fff;padding:9px 14px;border-radius:9px;font:12px var(--sans);box-shadow:0 10px 30px rgba(0,0,0,.5);transition:.25s;pointer-events:none;z-index:9;max-width:92vw;text-align:center}
+.toast.show{opacity:1;transform:translate(-50%,0)}
+.foot{font:10px var(--mono);color:#555a68;text-align:center;flex:none}
+</style>
+<div class="console">
+
+<section class="panel call" id="p-call" data-sec="call">
+  <div class="ph"><span class="ttl">CALL</span><span class="eng" data-eng="call">→ ACID 303</span><span class="badge" data-badge="call">16 steps</span></div>
+  <div class="row" style="--n:3">
+    <button class="btn" data-toggle="call.locked"><span class="led"></span>LOCK</button>
+    <button class="btn" data-act="mutate" data-sec="call">MUTATE</button>
+    <button class="btn" data-act="regen" data-sec="call">REGEN</button>
+  </div>
+  <div class="gl">LENGTH <i>16th steps</i></div>
+  <div class="seg len" data-seg="call.len" data-opts="4,8,16,24,32,48,64"></div>
+  <div class="ctl" style="margin-top:2px"><label for="c-dens">Density</label><input id="c-dens" type="range" min="0.2" max="1" step="0.01" data-bind="call.density"><output></output></div>
+  <div class="ctl"><label for="c-gate">Gate</label><input id="c-gate" type="range" min="0.1" max="1" step="0.01" data-bind="call.gate"><output></output></div>
+  <div class="ctl"><label for="c-sld">Slide</label><input id="c-sld" type="range" min="0" max="0.6" step="0.01" data-bind="call.slidePct"><output></output></div>
+  <div class="ctl"><label for="c-acc">Accent</label><input id="c-acc" type="range" min="0" max="0.8" step="0.01" data-bind="call.accPct"><output></output></div>
+  <div class="gl">REVERSE</div>
+  <div class="row">
+    <button class="btn" data-toggle="call.midiRev"><span class="led"></span>MIDI REV ⇄</button>
+    <button class="btn" data-toggle="call.audioRev"><span class="led"></span>AUDIO REV ◂◂</button>
+  </div>
+  <div class="revstat" data-revstat="call">Suck-back off</div>
+</section>
+
+<section class="panel synth" id="p-synth">
+  <div class="ph"><span class="ttl">SYNTH &amp; FX</span><span class="eng" id="synEng">ACID 303 → CALL + RESP</span>
+    <div class="seg" id="editTabs" hidden><button class="btn" data-tab="303">EDIT 303</button><button class="btn" data-tab="lead">EDIT LEAD</button></div>
+  </div>
+  <div class="sgrid">
+    <div>
+      <div class="vgrp" id="v-303">
+        <div class="gl"><span>303 VOICE <i data-vnote="303"></i></span><div class="seg" data-seg="synA.wave" data-opts="sawtooth:SAW,square:SQUARE"></div></div>
+        <div class="ctl"><label for="a-cut">Cutoff</label><input id="a-cut" type="range" min="0" max="1" step="0.001" data-bind="synA.cutoff"><output></output></div>
+        <div class="ctl"><label for="a-res">Resonance</label><input id="a-res" type="range" min="0" max="1" step="0.001" data-bind="synA.reso"><output></output></div>
+        <div class="ctl"><label for="a-env">Env mod</label><input id="a-env" type="range" min="0" max="1" step="0.001" data-bind="synA.envMod"><output></output></div>
+        <div class="ctl"><label for="a-dec">Decay</label><input id="a-dec" type="range" min="0" max="1" step="0.001" data-bind="synA.decay"><output></output></div>
+        <div class="ctl"><label for="a-acc">Accent</label><input id="a-acc" type="range" min="0" max="1" step="0.001" data-bind="synA.accent"><output></output></div>
+        <div class="ctl"><label for="a-drv">Drive</label><input id="a-drv" type="range" min="0" max="1" step="0.001" data-bind="synA.drive"><output></output></div>
+        <div class="ctl"><label for="a-lvl">Level</label><input id="a-lvl" type="range" min="0" max="1" step="0.001" data-bind="synA.level"><output></output></div>
+      </div>
+      <div class="vgrp" id="v-lead">
+        <div class="gl"><span>FM LEAD <i data-vnote="lead"></i></span><div class="seg" data-seg="synB.ftype" data-opts="lowpass:LP,bandpass:BP"></div></div>
+        <div class="ctl"><label for="b-fm">FM amount</label><input id="b-fm" type="range" min="0" max="1" step="0.001" data-bind="synB.fm"><output></output></div>
+        <div class="ctl"><label for="b-det">Detune</label><input id="b-det" type="range" min="0" max="1" step="0.001" data-bind="synB.detune"><output></output></div>
+        <div class="ctl"><label for="b-cut">Cutoff</label><input id="b-cut" type="range" min="0" max="1" step="0.001" data-bind="synB.cutoff"><output></output></div>
+        <div class="ctl"><label for="b-lvl">Level</label><input id="b-lvl" type="range" min="0" max="1" step="0.001" data-bind="synB.level"><output></output></div>
+      </div>
+    </div>
+    <div class="fxgrp">
+      <div class="gl"><span>MASTER FX <i>both phrases</i></span></div>
+      <div class="ctl"><label for="f-rev">Reverb mix</label><input id="f-rev" type="range" min="0" max="1" step="0.001" data-bind="fx.reverb"><output></output></div>
+      <div class="ctl"><label for="f-dly">Delay mix</label><input id="f-dly" type="range" min="0" max="1" step="0.001" data-bind="fx.delay"><output></output></div>
+      <div class="ctl"><label for="f-fb">Delay FB</label><input id="f-fb" type="range" min="0" max="0.9" step="0.001" data-bind="fx.feedback"><output></output></div>
+    </div>
+  </div>
+</section>
+
+<section class="panel resp" id="p-resp" data-sec="resp">
+  <div class="ph"><span class="ttl">RESPONSE</span><span class="eng" data-eng="resp">→ ACID 303</span><span class="badge" data-badge="resp">16 steps</span></div>
+  <div class="row" style="--n:3">
+    <button class="btn" data-toggle="resp.locked"><span class="led"></span>LOCK</button>
+    <button class="btn" data-act="mutate" data-sec="resp">MUTATE</button>
+    <button class="btn" data-act="regen" data-sec="resp">REGEN</button>
+  </div>
+  <div class="gl">LENGTH <i>16th steps</i></div>
+  <div class="seg len" data-seg="resp.len" data-opts="4,8,16,24,32,48,64"></div>
+  <div class="ctl" style="margin-top:2px"><label for="r-dens">Density</label><input id="r-dens" type="range" min="0.2" max="1" step="0.01" data-bind="resp.density"><output></output></div>
+  <div class="ctl"><label for="r-gate">Gate</label><input id="r-gate" type="range" min="0.1" max="1" step="0.01" data-bind="resp.gate"><output></output></div>
+  <div class="ctl"><label for="r-sld">Slide</label><input id="r-sld" type="range" min="0" max="0.6" step="0.01" data-bind="resp.slidePct"><output></output></div>
+  <div class="ctl"><label for="r-acc">Accent</label><input id="r-acc" type="range" min="0" max="0.8" step="0.01" data-bind="resp.accPct"><output></output></div>
+  <div class="gl">REVERSE</div>
+  <div class="row">
+    <button class="btn" data-toggle="resp.midiRev"><span class="led"></span>MIDI REV ⇄</button>
+    <button class="btn" data-toggle="resp.audioRev"><span class="led"></span>AUDIO REV ◂◂</button>
+  </div>
+  <div class="revstat" data-revstat="resp">Suck-back off</div>
+</section>
+
+</div>
+<div class="foot">SPACE play/stop · G generate · M mutate · D default arp · master limiter on</div>
+</div>
+<div class="toast" id="toast" role="status"></div>
+
+<script>
+{
+'use strict';
+/* ============================== UTIL ============================== */
+const $ = (s, r = document) => r.querySelector(s);
+const $$ = (s, r = document) => [...r.querySelectorAll(s)];
+const clamp = (v, a, b) => Math.max(a, Math.min(b, v));
+const rnd = Math.random;
+const chance = p => rnd() < p;
+const pick = a => a[Math.floor(rnd() * a.length)];
+const wpick = pairs => { let t = 0; for (const p of pairs) t += p[1]; let r = rnd() * t; for (const p of pairs) { r -= p[1]; if (r <= 0) return p[0]; } return pairs[pairs.length - 1][0]; };
+const mtof = m => 440 * Math.pow(2, (m - 69) / 12);
+
+const NOTE_NAMES = ['C', 'C#', 'D', 'D#', 'E', 'F', 'F#', 'G', 'G#', 'A', 'A#', 'B'];
+const SCALES = {
+  phrygianDom: { name: 'Phrygian Dominant (Hijaz)', short: 'PhrygDom', iv: [0, 1, 4, 5, 7, 8, 10] },
+  doubleHarm: { name: 'Double Harmonic Major', short: 'DblHarm', iv: [0, 1, 4, 5, 7, 8, 11] },
+  aeolian: { name: 'Natural Minor (Aeolian)', short: 'Aeolian', iv: [0, 2, 3, 5, 7, 8, 10] },
+  hungMinor: { name: 'Hungarian Minor', short: 'HungMin', iv: [0, 2, 3, 6, 7, 8, 11] }
+};
+const BAR_TXT = { 0.25: '¼ bar', 0.5: '½ bar', 1: '1 bar', 1.5: '1½ bars', 2: '2 bars', 3: '3 bars', 4: '4 bars' };
+const barsTxt = n => { const b = n / (state.mode === 'triplet' ? 24 : 16); return BAR_TXT[b] || (+b.toFixed(2)) + ' bars'; };
+const LENGTHS = [4, 8, 16, 24, 32, 48, 64];
+const CALL_RANGE = [-3, 11], RESP_RANGE = [-2, 10];
+const REV_TAIL = 1.6; // seconds of reversed reverb swell before a reversed section
+
+/* ============================== STATE ============================== */
+const defaults = () => ({
+  root: 4, scale: 'phrygianDom', bpm: 142, mode: 'straight', synthMode: 'u303',
+  call: { len: 16, density: 0.78, gate: 0.55, slidePct: 0.2, accPct: 0.28, locked: false, midiRev: false, audioRev: false, steps: [] },
+  resp: { len: 16, density: 0.65, gate: 0.6, slidePct: 0.15, accPct: 0.2, locked: false, midiRev: false, audioRev: false, steps: [] },
+  synA: { wave: 'sawtooth', cutoff: 0.3, reso: 0.72, envMod: 0.62, decay: 0.35, accent: 0.65, drive: 0.45, level: 0.8 },
+  synB: { fm: 0.45, detune: 0.35, cutoff: 0.6, ftype: 'lowpass', level: 0.72 },
+  fx: { reverb: 0.15, delay: 0.10, feedback: 0.4 }
+});
+let state = defaults();
+const STORE = 'goaCallResponse.v1';
+function loadState() {
+  try {
+    const raw = localStorage.getItem(STORE); if (!raw) return false;
+    const s = JSON.parse(raw); const d = defaults();
+    for (const k of ['root', 'scale', 'bpm', 'mode']) if (s[k] !== undefined) d[k] = s[k];
+    for (const k of ['call', 'resp', 'synA', 'synB', 'fx']) Object.assign(d[k], s[k] || {});
+    if (!SCALES[d.scale]) d.scale = 'phrygianDom';
+    d.bpm = clamp(+d.bpm || 142, 135, 152);
+    if (!['straight', 'triplet', 'gallop'].includes(d.mode)) d.mode = 'straight';
+    for (const sec of ['call', 'resp']) {
+      const S = d[sec];
+      if (!Array.isArray(S.steps) || S.steps.length !== S.len) return false;
+    }
+    state = d; return true;
+  } catch (e) { return false; }
+}
+let saveT = 0;
+function saveState() { clearTimeout(saveT); saveT = setTimeout(() => { try { localStorage.setItem(STORE, JSON.stringify(state)); } catch (e) {} }, 300); }
+
+// Which synth engine voices a section: UNIFIED 303 / UNIFIED LEAD route both phrases through one shared engine chain
+function engineOf(sec) { const m = state.synthMode; return m === 'u303' ? '303' : m === 'ulead' ? 'lead' : (sec === 'call' ? '303' : 'lead'); }
+const secsOn = eng => ['call', 'resp'].filter(s => engineOf(s) === eng);
+// Register is set by the engine, not the section: every phrase on the 303 sits in the bass-acid zone
+// (root at C2–B2, so phrases span roughly B1–F#4). UNIFIED LEAD keeps both phrases in one mid register; in DUAL the lead answers an octave above that.
+function baseFor(sec) { const r = state.root, mid = 48 + r - (r >= 7 ? 12 : 0); if (engineOf(sec) === '303') return 36 + r; return state.synthMode === 'ulead' ? mid : mid + 12; }
+function degToMidi(deg, base) { const iv = SCALES[state.scale].iv; const o = Math.floor(deg / 7); return base + o * 12 + iv[deg - o * 7]; }
+
+/* ============================== PHRASE ALGORITHMS ============================== */
+const emptySteps = n => Array.from({ length: n }, () => ({ on: false, deg: 0, len: 1, sr: 1, ar: 1 }));
+function sanitize(st) {
+  const n = st.length;
+  for (let i = 0; i < n; i++) {
+    const s = st[i];
+    if (!s.on) { s.len = 1; continue; }
+    let L = Math.max(1, s.len | 0); if (i + L > n) L = n - i;
+    for (let k = 1; k < L; k++) if (st[i + k].on) { L = k; break; }
+    s.len = L;
+  }
+  return st;
+}
+const lastOn = st => { for (let i = st.length - 1; i >= 0; i--) if (st[i].on) return i; return -1; };
+function nearestOct(mod, ref) { let best = mod, bd = 1e9; for (let o = -2; o <= 2; o++) { const d = mod + o * 7, x = Math.abs(d - ref); if (x < bd) { bd = x; best = d; } } return best; }
+const TENSION = [4, 4, 1, 6]; // 5th, 5th, 2nd (minor 2nd in Hijaz / Double Harmonic), 7th
+
+function genCall(n, density) {
+  const st = emptySteps(n);
+  // --- rhythm: driving 16ths with acid runs
+  let i = 0;
+  while (i < n) {
+    if (n - i >= 3 && chance(0.14 + 0.12 * density)) {
+      const run = Math.min(n - i, 3 + Math.floor(rnd() * 4));
+      for (let k = 0; k < run; k++) st[i + k].on = true;
+      st[i]._run = run; i += run; continue;
+    }
+    const pib = i % 4;
+    if (chance(density * (pib === 0 ? 1.05 : pib === 2 ? 0.82 : 0.62))) st[i].on = true;
+    i++;
+  }
+  st[0].on = true;
+  const endPos = n >= 8 ? n - (chance(0.5) ? 1 : 2) : n - 1;
+  for (let k = endPos + 1; k < n; k++) st[k].on = false;
+  st[endPos].on = true;
+  // --- pitch: rising tension contour
+  const start = pick([0, 0, 0, 2, -3, 4]);
+  const climb = 3 + Math.floor(rnd() * 5);
+  let deg = start, runLeft = 0;
+  for (let k = 0; k < n; k++) {
+    const s = st[k];
+    if (s._run) { runLeft = s._run; delete s._run; }
+    if (!s.on) { if (runLeft > 0) runLeft--; continue; }
+    const target = start + climb * (k / Math.max(1, n - 1));
+    if (k === 0) s.deg = deg;
+    else if (runLeft > 0) { deg += wpick([[1, 7], [2, 2], [-1, 1]]); s.deg = deg; }
+    else {
+      let iv = wpick([[1, 3.2], [2, 1.5], [-1, 2], [0, 1], [3, 0.8], [4, 0.8], [-2, 0.7], [7, 0.25], [-7, 0.15]]);
+      if (deg + iv > target + 3) iv = -Math.abs(iv) || -1; else if (deg + iv < target - 3) iv = Math.abs(iv) || 1;
+      deg += iv; s.deg = deg;
+      if (chance(0.1)) s.deg = deg + 7; // 303 octave blip
+    }
+    if (runLeft > 0) runLeft--;
+    deg = clamp(deg, CALL_RANGE[0], CALL_RANGE[1] - 1);
+    s.deg = clamp(s.deg, CALL_RANGE[0], CALL_RANGE[1]);
+    s.ar = rnd() * (k % 4 === 0 ? 0.62 : 1); // downbeats accent more readily
+    s.sr = rnd();
+    s.len = (runLeft <= 0 && chance((1 - density) * 0.35)) ? 2 : 1;
+  }
+  const e = lastOn(st);
+  st[e].deg = clamp(nearestOct(pick(TENSION), deg + 1), CALL_RANGE[0], CALL_RANGE[1] + 2);
+  st[e].ar = 0; st[e].sr = 1; st[e].len = Math.min(n - e, pick([1, 2]));
+  return sanitize(st);
+}
+
+function genResp(n, density, callSteps) {
+  const st = emptySteps(n);
+  // --- rhythm: syncopated, with sustained lead notes
+  let i = 0;
+  while (i < n) {
+    const pib = i % 4;
+    if (chance(clamp(density * 1.35 * (pib === 0 ? 0.85 : pib === 1 ? 0.7 : pib === 2 ? 1 : 0.85), 0, 0.97))) {
+      st[i].on = true; st[i].len = chance((1 - density) * 0.4 + 0.06) ? pick([2, 2, 3]) : 1; i += st[i].len;
+    } else i++;
+  }
+  const finalLen = n >= 16 ? pick([1, 2, 2, 3]) : n >= 8 ? pick([1, 2]) : 1;
+  const fpos = n - finalLen;
+  for (let k = fpos; k < n; k++) st[k].on = false;
+  st[fpos].on = true; st[fpos].len = finalLen;
+  if (st.filter(s => s.on).length < 2 && fpos > 0) st[0].on = true;
+  // --- pitch: answer near where the call left off, descend to the root
+  const ce = lastOn(callSteps);
+  const callEnd = ce >= 0 ? callSteps[ce].deg : 4;
+  const start = clamp(callEnd + pick([0, -1, 1, -2]), RESP_RANGE[0] + 1, RESP_RANGE[1]);
+  const rootT = start >= 4 ? 7 : 0;
+  const cd = callSteps.filter(s => s.on).map(s => s.deg);
+  const motif = []; for (let k = 1; k < Math.min(cd.length, 6); k++) motif.push(clamp(-(cd[k] - cd[k - 1]), -4, 4)); // inverted call motif = counter-melody
+  const useMotif = chance(0.7);
+  const onIdx = []; for (let k = 0; k < fpos; k++) if (st[k].on) onIdx.push(k);
+  let deg = start, mi = 0;
+  onIdx.forEach((k, q) => {
+    const s = st[k], prog = q / Math.max(1, onIdx.length);
+    const target = start + (rootT - start) * prog;
+    if (q > 0) {
+      if (useMotif && mi < motif.length && prog < 0.6) deg += motif[mi++];
+      else {
+        let iv = wpick([[-1, 3], [1, 2], [-2, 1.5], [0, 1], [2, 0.8], [-3, 0.6], [3, 0.4]]);
+        if (deg + iv > target + 2) iv = -Math.abs(iv) || -1; else if (deg + iv < target - 2) iv = Math.abs(iv) || 1;
+        deg += iv;
+      }
+    }
+    deg = clamp(deg, RESP_RANGE[0], RESP_RANGE[1]); s.deg = deg;
+    s.ar = rnd() * (k % 4 === 2 ? 0.7 : 1); s.sr = rnd();
+  });
+  if (onIdx.length) { const pk = onIdx[onIdx.length - 1]; st[pk].deg = rootT + pick([1, -1, 2]); st[pk].sr = rnd() * 0.3; }
+  st[fpos].deg = rootT; st[fpos].ar = rnd(); st[fpos].sr = 1;
+  return sanitize(st);
+}
+
+function mutateSteps(sec) {
+  const S = state[sec], st = S.steps, n = st.length, isCall = sec === 'call';
+  const R = isCall ? CALL_RANGE : RESP_RANGE;
+  const e = lastOn(st);
+  for (let k = 0; k < n; k++) {
+    if (k === e) continue;
+    const s = st[k];
+    if (s.on) {
+      if (chance(0.3)) s.deg = clamp(s.deg + pick([-2, -1, 1, 2]), R[0], R[1]);
+      if (chance(0.12)) s.ar = rnd();
+      if (chance(0.12)) s.sr = rnd();
+      if (k > 0 && chance(0.08)) s.on = false;
+    } else if (chance(0.13 * S.density + 0.04)) {
+      let prev = 0; for (let j = k - 1; j >= 0; j--) if (st[j].on) { prev = st[j].deg; break; }
+      Object.assign(s, { on: true, deg: clamp(prev + pick([-1, 1, 2]), R[0], R[1]), len: 1, ar: rnd(), sr: rnd() });
+    }
+  }
+  if (chance(0.2) && n >= 8) { // rhythmic variation: swap two beats
+    const b1 = Math.floor(rnd() * (n / 4 - 1)) * 4, b2 = b1 + 4;
+    if (b2 + 4 <= e) for (let k = 0; k < 4; k++) { const t = st[b1 + k]; st[b1 + k] = st[b2 + k]; st[b2 + k] = t; }
+  }
+  sanitize(st);
+  const e2 = lastOn(st);
+  if (isCall) { if (!TENSION.includes(((st[e2].deg % 7) + 7) % 7) || chance(0.3)) st[e2].deg = nearestOct(pick(TENSION), st[e2].deg); }
+  else { st[e2].deg = nearestOct(0, st[e2].deg); }
+  st[e2].sr = 1;
+  sanitize(st);
+}
+
+function resizeSteps(st, n) { const out = emptySteps(n); for (let i = 0; i < n; i++) out[i] = { ...st[i % st.length] }; return sanitize(out); }
+
+/* ============================== PLAN (play order, groove) ============================== */
+let planCache = null;
+const stepDur = () => (60 / state.bpm) / (state.mode === 'triplet' ? 6 : 4);
+function validateSlides(list) { for (let k = 0; k < list.length; k++) { const a = list[k], b = list[k + 1]; if (a.slide && !(b && b.pos === a.pos + a.len)) a.slide = false; } return list; }
+function sectionNotes(sec) {
+  const S = state[sec], st = S.steps, n = st.length;
+  let list = [];
+  for (let i = 0; i < n; i++) { const s = st[i]; if (s.on) list.push({ pos: i, len: s.len, deg: s.deg, acc: (s.ar ?? 1) < S.accPct, slide: (s.sr ?? 1) < S.slidePct }); }
+  if (S.midiRev) {
+    const m = list.length, r = [];
+    for (let k = 0; k < m; k++) { const o = list[m - 1 - k]; r.push({ pos: n - o.pos - o.len, len: o.len, deg: o.deg, acc: o.acc, slide: m - 2 - k >= 0 ? list[m - 2 - k].slide : false }); }
+    list = r;
+  }
+  validateSlides(list);
+  const base = baseFor(sec), off = sec === 'call' ? 0 : state.call.len;
+  for (const x of list) { x.midi = degToMidi(x.deg, base); x.g = off + x.pos; x.sec = sec; x.v = 1; }
+  // 303 accent sweep: back-to-back accents stack the filter peak higher
+  for (let k = 0; k < list.length; k++) { const x = list[k], p = list[k - 1]; x.accN = x.acc && p && p.acc && x.pos - (p.pos + p.len) <= 1 ? p.accN + 1 : 0; }
+  return list;
+}
+const GALLOP_V = [0, 0.8, 1, 0.9];
+function groove(list) {
+  if (state.mode !== 'gallop') return list;
+  return validateSlides(list.filter(x => x.g % 4 !== 0).map(x => ({ ...x, v: GALLOP_V[x.g % 4] })));
+}
+function mergeEvents(list) {
+  const evs = [];
+  for (let k = 0; k < list.length; k++) {
+    const a = list[k];
+    const ev = { sec: a.sec, g: a.g, acc: a.acc, accN: a.accN || 0, v: a.v, pitches: [{ at: 0, midi: a.midi }], span: a.len, lastLen: a.len };
+    let j = k;
+    while (list[j].slide && j + 1 < list.length && list[j + 1].pos === list[j].pos + list[j].len) {
+      j++; const b = list[j];
+      ev.pitches.push({ at: b.pos - a.pos, midi: b.midi }); ev.span = b.pos + b.len - a.pos; ev.lastLen = b.len;
+    }
+    evs.push(ev); k = j;
+  }
+  return evs;
+}
+function getPlan() {
+  if (planCache) return planCache;
+  const callN = state.call.len, respN = state.resp.len, total = callN + respN, sd = stepDur();
+  const raw = { call: sectionNotes('call'), resp: sectionNotes('resp') };
+  const notes = { call: groove(raw.call), resp: groove(raw.resp) };
+  const events = { call: mergeEvents(notes.call), resp: mergeEvents(notes.resp) };
+  const byPos = Array.from({ length: total }, () => []);
+  for (const sec of ['call', 'resp']) for (const ev of events[sec]) byPos[ev.g].push(ev);
+  planCache = { callN, respN, total, sd, raw, notes, events, byPos };
+  return planCache;
+}
+
+/* ============================== SYNTH ENGINES ============================== */
+const CURVE = (() => { const n = 2048, c = new Float32Array(n), k = 2.2, nm = Math.tanh(k); for (let i = 0; i < n; i++) { const x = i / (n - 1) * 2 - 1; c[i] = Math.tanh(k * x) / nm; } return c; })();
+function makeIR(ctx, secs, decay) {
+  const sr = ctx.sampleRate, len = Math.floor(sr * secs), b = ctx.createBuffer(2, len, sr), pre = Math.floor(sr * 0.015);
+  for (let c = 0; c < 2; c++) {
+    const d = b.getChannelData(c); let y = 0;
+    for (let i = 0; i < len; i++) {
+      const t = i / len, a = 0.85 - 0.7 * t; // darkening tail
+      y += a * ((rnd() * 2 - 1) - y);
+      d[i] = i < pre ? 0 : y * Math.pow(1 - t, decay) * 1.6;
+    }
+  }
+  return b;
+}
+function buildGraph(ctx, opts = {}) {
+  const g = { ctx };
+  g.master = ctx.createGain(); g.master.gain.value = 0.82;
+  g.out = ctx.createGain();
+  if (opts.noComp) g.master.connect(g.out);
+  else {
+    g.comp = ctx.createDynamicsCompressor();
+    g.comp.threshold.value = -9; g.comp.knee.value = 4; g.comp.ratio.value = 14; g.comp.attack.value = 0.002; g.comp.release.value = 0.12;
+    g.master.connect(g.comp); g.comp.connect(g.out);
+  }
+  g.out.connect(ctx.destination);
+  if (opts.analyser) { g.an = ctx.createAnalyser(); g.an.fftSize = 2048; g.out.connect(g.an); }
+  // Mix reverb: short 1.2 s tail, 300 Hz high-pass on the return so acid bass never muddies
+  g.reverb = ctx.createConvolver(); g.reverb.buffer = makeIR(ctx, 1.2, 3);
+  g.revHP = ctx.createBiquadFilter(); g.revHP.type = 'highpass'; g.revHP.frequency.value = 300; g.revHP.Q.value = 0.7;
+  g.reverb.connect(g.revHP); g.revHP.connect(g.master);
+  // Engine A bus: drive -> level
+  g.callBus = ctx.createGain(); g.callPre = ctx.createGain(); g.shaper = ctx.createWaveShaper(); g.shaper.curve = CURVE; g.shaper.oversample = '2x';
+  g.callPost = ctx.createGain(); g.callLevel = ctx.createGain();
+  g.callBus.connect(g.callPre); g.callPre.connect(g.shaper); g.shaper.connect(g.callPost); g.callPost.connect(g.callLevel);
+
+  // Engine B bus: level -> ping-pong + reverb
+  g.respBus = ctx.createGain(); g.respLevel = ctx.createGain();
+  // Master FX: both engine buses share one dry path, one reverb send, one ping-pong send
+  g.dry = ctx.createGain(); g.revSend = ctx.createGain(); g.dSend = ctx.createGain();
+  g.dry.connect(g.master); g.revSend.connect(g.reverb);
+  for (const lv of [g.callLevel, g.respLevel]) { lv.connect(g.dry); lv.connect(g.revSend); lv.connect(g.dSend); }
+  g.respBus.connect(g.respLevel);
+  g.dL = ctx.createDelay(2); g.dR = ctx.createDelay(2); g.dFb = ctx.createGain(); g.dLp = ctx.createBiquadFilter(); g.dLp.type = 'lowpass'; g.dLp.frequency.value = 3800;
+  g.merge = ctx.createChannelMerger(2);
+  g.dSend.connect(g.dL); g.dL.connect(g.dR); g.dR.connect(g.dLp); g.dLp.connect(g.dFb); g.dFb.connect(g.dL);
+  g.dL.connect(g.merge, 0, 0); g.dR.connect(g.merge, 0, 1); g.merge.connect(g.master);
+  g.revIn = ctx.createGain(); g.revIn.gain.value = 0.9; g.revIn.connect(g.master);
+  if (opts.suck) { g.suck = ctx.createGain(); g.suck.gain.value = 0.9; (engineOf(opts.suck) === '303' ? g.callLevel : g.respLevel).connect(g.suck); g.suckRev = ctx.createConvolver(); g.suckRev.buffer = makeIR(ctx, 3.0, 2.4); g.suckHP = ctx.createBiquadFilter(); g.suckHP.type = 'highpass'; g.suckHP.frequency.value = 150; g.suck.connect(g.suckRev); g.suckRev.connect(g.suckHP); g.suckHP.connect(g.master); }
+  applyParams(g, true);
+  return g;
+}
+function applyParams(g, now) {
+  if (!g) return;
+  const t = g.ctx.currentTime, set = (p, v) => { if (now) p.value = v; else p.setTargetAtTime(v, t, 0.025); };
+  const A = state.synA, B = state.synB;
+  set(g.callPre.gain, 0.6 + A.drive * 5);
+  set(g.callPost.gain, 0.95 / (1 + A.drive * 1.6));
+  set(g.callLevel.gain, A.level * 0.9);
+  set(g.respLevel.gain, B.level * 0.85);
+  const F = state.fx;
+  const rv = F.reverb ** 2; // squared curve: 5–25% = subtle sheen
+  set(g.dry.gain, 1 - 0.1 * rv);
+  set(g.revSend.gain, rv * 1.35 * 0.25); // max wet = 25% of the old maximum
+  set(g.dSend.gain, F.delay * 0.9);
+  set(g.dFb.gain, F.feedback * 0.85);
+  const dt = 60 / state.bpm * 0.75; set(g.dL.delayTime, dt); set(g.dR.delayTime, dt);
+}
+function gateDur(lenSteps, gate, sd) {
+  const full = lenSteps * sd;
+  if (gate >= 0.995) return full + 0.004; // legato: touches the next step
+  return Math.min(full, 0.025 + (full - 0.025) * clamp((gate - 0.1) / 0.9, 0, 1));
+}
+function glideTo(param, from, to, at, sd) { param.setValueAtTime(from, at); param.exponentialRampToValueAtTime(to, at + Math.min(0.06, sd * 0.7)); }
+
+function voice303(ctx, g, t, dur, ev, sd) {
+  const A = state.synA, ac = ev.acc ? A.accent : 0, sweep = 1 + 0.35 * Math.min(ev.accN || 0, 3);
+  const osc = ctx.createOscillator(); osc.type = A.wave;
+  const f1 = ctx.createBiquadFilter(), f2 = ctx.createBiquadFilter(), vca = ctx.createGain();
+  f1.type = f2.type = 'lowpass';
+  let prev = mtof(ev.pitches[0].midi); osc.frequency.setValueAtTime(prev, t);
+  for (let k = 1; k < ev.pitches.length; k++) { const f = mtof(ev.pitches[k].midi); glideTo(osc.frequency, prev, f, t + ev.pitches[k].at * sd, sd); prev = f; }
+  const base = 60 * Math.pow(2, A.cutoff * 7.6);
+  const peak = Math.min(16000, base * Math.pow(2, A.envMod * 4.6 + ac * 1.4 * sweep));
+  const tau = (0.03 + A.decay * 0.32) * (ev.acc ? 1 - 0.45 * A.accent : 1);
+  for (const f of [f1, f2]) { f.frequency.setValueAtTime(peak, t); f.frequency.setTargetAtTime(base, t + 0.002, tau); }
+  f1.Q.value = 0; f2.Q.value = A.reso * 18 + ac * 3;
+  const amp = (0.4 + ac * 0.3) * (ev.v || 1) / (1 + A.reso * 1.2);
+  vca.gain.setValueAtTime(0, t); vca.gain.linearRampToValueAtTime(amp, t + 0.003);
+  vca.gain.setTargetAtTime(amp * 0.78, t + 0.01, 0.25);
+  vca.gain.setTargetAtTime(0, t + dur, 0.008);
+  osc.connect(f1); f1.connect(f2); f2.connect(vca); vca.connect(g.callBus);
+  osc.start(t); osc.stop(t + dur + 0.12);
+  osc.onended = () => { try { vca.disconnect(); } catch (e) {} };
+}
+function voiceLead(ctx, g, t, dur, ev, sd) {
+  const B = state.synB, f0 = mtof(ev.pitches[0].midi), ratio = 2;
+  const car = ctx.createOscillator(), mod = ctx.createOscillator(), s1 = ctx.createOscillator(), s2 = ctx.createOscillator();
+  car.type = mod.type = 'sine'; s1.type = s2.type = 'sawtooth';
+  const det = 6 + B.detune * 30; s1.detune.value = -det; s2.detune.value = det;
+  const oscs = [car, s1, s2];
+  for (const o of oscs) o.frequency.setValueAtTime(f0, t);
+  mod.frequency.setValueAtTime(f0 * ratio, t);
+  let prev = f0;
+  for (let k = 1; k < ev.pitches.length; k++) {
+    const f = mtof(ev.pitches[k].midi), at = t + ev.pitches[k].at * sd;
+    for (const o of oscs) glideTo(o.frequency, prev, f, at, sd);
+    glideTo(mod.frequency, prev * ratio, f * ratio, at, sd); prev = f;
+  }
+  const modG = ctx.createGain(), idx = B.fm * 7 * f0 * (ev.acc ? 1.3 : 1);
+  modG.gain.setValueAtTime(idx, t); modG.gain.setTargetAtTime(idx * 0.35, t + 0.005, 0.12);
+  mod.connect(modG); modG.connect(car.frequency);
+  const cG = ctx.createGain(), sG = ctx.createGain(); cG.gain.value = 0.5; sG.gain.value = 0.24;
+  car.connect(cG); s1.connect(sG); s2.connect(sG);
+  const flt = ctx.createBiquadFilter(); flt.type = B.ftype;
+  const base = 150 * Math.pow(2, B.cutoff * 6.6);
+  flt.frequency.setValueAtTime(Math.min(16000, base * 2.6), t); flt.frequency.setTargetAtTime(base, t + 0.003, 0.14);
+  flt.Q.value = B.ftype === 'bandpass' ? 1.6 : 4;
+  cG.connect(flt); sG.connect(flt);
+  const vca = ctx.createGain(), amp = (B.ftype === 'bandpass' ? 0.8 : 0.48) * (ev.acc ? 1.2 : 1) * (ev.v || 1);
+  vca.gain.setValueAtTime(0, t); vca.gain.linearRampToValueAtTime(amp, t + 0.006);
+  vca.gain.setTargetAtTime(amp * 0.7, t + 0.01, 0.09); vca.gain.setTargetAtTime(0, t + dur, 0.035);
+  flt.connect(vca); vca.connect(g.respBus);
+  for (const o of [car, mod, s1, s2]) { o.start(t); o.stop(t + dur + 0.3); }
+  car.onended = () => { try { vca.disconnect(); } catch (e) {} };
+}
+function playEvent(ctx, g, ev, t, sd) {
+  // slid notes hold the gate through the glide; only the final note of a slide chain obeys the Gate curve
+  const dur = (ev.span - ev.lastLen) * sd + gateDur(ev.lastLen, state[ev.sec].gate, sd);
+  (engineOf(ev.sec) === '303' ? voice303 : voiceLead)(ctx, g, t, dur, ev, sd);
+}
+
+/* ============================== OFFLINE RENDER / AUDIO REVERSE ============================== */
+const OAC = window.OfflineAudioContext || window.webkitOfflineAudioContext;
+function renderOC(oc) {
+  return new Promise((res, rej) => {
+    let done = false; oc.oncomplete = e => { if (!done) { done = true; res(e.renderedBuffer); } };
+    try { const p = oc.startRendering(); if (p && p.then) p.then(b => { if (!done) { done = true; res(b); } }, rej); } catch (e) { rej(e); }
+  });
+}
+async function renderRev(sec, sr) {
+  const plan = getPlan(), N = sec === 'call' ? plan.callN : plan.respN, D = N * plan.sd;
+  const len = Math.ceil((D + REV_TAIL) * sr);
+  const oc = new OAC(2, len, sr), g = buildGraph(oc, { noComp: true, suck: sec });
+  const off = sec === 'call' ? 0 : plan.callN;
+  for (const ev of plan.events[sec]) playEvent(oc, g, ev, (ev.g - off) * plan.sd + 0.0005, plan.sd);
+  const buf = await renderOC(oc);
+  let peak = 0;
+  for (let c = 0; c < buf.numberOfChannels; c++) {
+    const d = buf.getChannelData(c); d.reverse();
+    const fo = Math.floor(sr * 0.004); for (let i = 0; i < fo; i++) d[d.length - 1 - i] *= i / fo;
+    for (let i = 0; i < d.length; i++) { const a = Math.abs(d[i]); if (a > peak) peak = a; }
+  }
+  if (peak > 0.95) for (let c = 0; c < buf.numberOfChannels; c++) { const d = buf.getChannelData(c), k = 0.95 / peak; for (let i = 0; i < d.length; i++) d[i] *= k; }
+  return { buffer: buf, tail: REV_TAIL };
+}
+
+/* ============================== REALTIME TRANSPORT ============================== */
+let actx = null, G = null;
+let playing = false, timer = 0, nextTime = 0, stepIdx = 0, loopStart = 0, firstLoop = true;
+const LOOKAHEAD = 0.15, TICK = 25;
+const visQ = []; let curStep = -1;
+const revBuf = { call: null, resp: null }, revJob = { call: 0, resp: 0 };
+const revSrc = [], revPlanned = { call: [], resp: [] };
+
+function ensureAudio() {
+  if (!actx) {
+    const AC = window.AudioContext || window.webkitAudioContext;
+    actx = new AC({ latencyHint: 'interactive' });
+    try { if (navigator.audioSession) navigator.audioSession.type = 'playback'; } catch (e) {}
+    G = buildGraph(actx, { analyser: true });
+    setStatus('Audio engine online · ' + actx.sampleRate / 1000 + ' kHz');
+  }
+  if (actx.state !== 'running') actx.resume().catch(() => {});
+  return actx;
+}
+function isRevAt(sec, L) { return revPlanned[sec].some(x => Math.abs(x - L) < 0.005); }
+function scheduleRev(sec, secStart, loopAt, noSwell) {
+  const b = revBuf[sec]; if (!b) return;
+  const t0 = secStart - b.tail, now = actx.currentTime + 0.01;
+  const o = Math.max(noSwell ? b.tail : 0, now - t0, 0);
+  if (o >= b.buffer.duration - 0.01) return;
+  const src = actx.createBufferSource(); src.buffer = b.buffer; src.connect(G.revIn);
+  const when = t0 + o; src.start(when, o);
+  const rec = { src, sec, when, loopAt }; revSrc.push(rec); revPlanned[sec].push(loopAt);
+  src.onended = () => { const i = revSrc.indexOf(rec); if (i >= 0) revSrc.splice(i, 1); try { src.disconnect(); } catch (e) {} };
+}
+function cancelRev(sec) {
+  if (!actx) return; const now = actx.currentTime;
+  for (const r of [...revSrc]) if (r.sec === sec && r.when > now) {
+    try { r.src.stop(); } catch (e) {}
+    revSrc.splice(revSrc.indexOf(r), 1);
+    revPlanned[sec] = revPlanned[sec].filter(x => Math.abs(x - r.loopAt) > 0.005);
+  }
+}
+function onLoopStart(plan, L) {
+  const loopDur = plan.total * plan.sd, callDur = plan.callN * plan.sd;
+  for (const sec of ['call', 'resp']) revPlanned[sec] = revPlanned[sec].filter(x => x > L - 3 * loopDur);
+  if (state.resp.audioRev && revBuf.resp && !isRevAt('resp', L)) scheduleRev('resp', L + callDur, L);
+  if (state.call.audioRev && revBuf.call) {
+    if (firstLoop && !isRevAt('call', L)) scheduleRev('call', L, L, true);
+    scheduleRev('call', L + loopDur, L + loopDur);
+  }
+}
+function sched() {
+  let guard = 0;
+  while (nextTime < actx.currentTime + LOOKAHEAD && guard++ < 256) {
+    if (nextTime < actx.currentTime - 0.05) { nextTime = actx.currentTime + 0.02; } // tab was throttled: resync, no burst
+    const plan = getPlan();
+    if (stepIdx >= plan.total) stepIdx = 0;
+    if (stepIdx === 0) { loopStart = nextTime; onLoopStart(plan, loopStart); firstLoop = false; }
+    for (const ev of plan.byPos[stepIdx]) if (!isRevAt(ev.sec, loopStart)) playEvent(actx, G, ev, nextTime, plan.sd);
+    visQ.push({ t: nextTime, i: stepIdx });
+    nextTime += plan.sd; stepIdx++;
+  }
+}
+function startPlay() {
+  ensureAudio(); if (playing) return;
+  playing = true; stepIdx = 0; firstLoop = true; nextTime = actx.currentTime + 0.08;
+  revPlanned.call = []; revPlanned.resp = [];
+  sched(); timer = setInterval(sched, TICK);
+  $('#play').classList.add('on'); $('#play').textContent = '■ STOP';
+}
+function stopPlay() {
+  playing = false; clearInterval(timer);
+  for (const r of revSrc) { try { r.src.stop(); } catch (e) {} }
+  revSrc.length = 0; revPlanned.call = []; revPlanned.resp = []; visQ.length = 0; curStep = -1;
+  $('#play').classList.remove('on'); $('#play').textContent = '▶ PLAY';
+}
+
+function requestRev(sec) {
+  const id = ++revJob[sec];
+  revStat(sec);
+  setTimeout(async () => {
+    if (id !== revJob[sec] || !state[sec].audioRev) return;
+    try {
+      const r = await renderRev(sec, actx ? actx.sampleRate : 48000);
+      if (id !== revJob[sec] || !state[sec].audioRev) return;
+      revBuf[sec] = r; revStat(sec);
+      if (playing && sec === 'call') { // arm the next call entry immediately if possible
+        const plan = getPlan(), loopDur = plan.total * plan.sd, nextL = loopStart + loopDur;
+        if (!isRevAt('call', nextL) && nextL - r.tail > actx.currentTime + 0.05) scheduleRev('call', nextL, nextL);
+      }
+    } catch (e) { revStat(sec, 'Render failed'); }
+  }, 160);
+}
+function revStat(sec, msg) {
+  const el = $(`[data-revstat="${sec}"]`); el.classList.remove('arm', 'busy');
+  if (msg) { el.textContent = msg; return; }
+  if (!state[sec].audioRev) el.textContent = 'Suck-back off';
+  else if (revBuf[sec]) { el.classList.add('arm'); el.textContent = `Armed · ${(revBuf[sec].buffer.duration).toFixed(2)}s reversed w/ reverb swell`; }
+  else { el.classList.add('busy'); el.textContent = 'Rendering reversed audio…'; }
+}
+
+/* Central change hub: invalidates plan, reverse buffers, saves */
+function changed(scope) {
+  planCache = null;
+  const secs = Array.isArray(scope) ? scope : scope === 'both' ? ['call', 'resp'] : scope ? [scope] : [];
+  for (const sec of secs) {
+    cancelRev(sec); revBuf[sec] = null;
+    if (state[sec].audioRev) requestRev(sec);
+  }
+  saveState(); refreshInfo();
+}
+
+/* ============================== FILE WRITERS ============================== */
+function vlq(n) { const b = [n & 0x7f]; n >>>= 7; while (n > 0) { b.unshift((n & 0x7f) | 0x80); n >>>= 7; } return b; }
+function buildMidi(which) {
+  const plan = getPlan(), PPQ = 96, tps = state.mode === 'triplet' ? 16 : 24, loopTicks = plan.total * tps;
+  const ev = [];
+  for (const sec of ['call', 'resp']) {
+    if (which !== 'full' && which !== sec) continue;
+    const list = plan.notes[sec], gate = state[sec].gate;
+    for (let k = 0; k < list.length; k++) {
+      const a = list[k], b = list[k + 1], start = a.g * tps;
+      const contig = b && b.pos === a.pos + a.len;
+      let dur = a.slide && contig ? a.len * tps + (b.midi !== a.midi ? 3 : 0) : Math.max(1, Math.round(gateDur(a.len, gate, plan.sd) / plan.sd * tps));
+      dur = Math.min(dur, loopTicks - start);
+      const vel = clamp(Math.round((a.acc ? 118 : 86) * (a.v || 1)), 1, 127);
+      ev.push({ t: start, on: 1, n: a.midi, v: vel }, { t: start + dur, on: 0, n: a.midi, v: 64 });
+    }
+  }
+  ev.sort((x, y) => x.t - y.t || x.on - y.on);
+  const name = `GOA ${which.toUpperCase()} ${NOTE_NAMES[state.root]} ${SCALES[state.scale].short}`;
+  const trk = [0, 0xff, 0x03, name.length, ...[...name].map(c => c.charCodeAt(0) & 0x7f)];
+  const mpq = Math.round(60000000 / state.bpm);
+  trk.push(0, 0xff, 0x51, 0x03, (mpq >> 16) & 255, (mpq >> 8) & 255, mpq & 255);
+  trk.push(0, 0xff, 0x58, 0x04, 4, 2, 24, 8);
+  let last = 0;
+  for (const e of ev) { trk.push(...vlq(e.t - last), e.on ? 0x90 : 0x80, e.n, e.v); last = e.t; }
+  trk.push(...vlq(Math.max(0, loopTicks - last)), 0xff, 0x2f, 0x00);
+  const hdr = [0x4d, 0x54, 0x68, 0x64, 0, 0, 0, 6, 0, 0, 0, 1, (PPQ >> 8) & 255, PPQ & 255];
+  const L = trk.length, th = [0x4d, 0x54, 0x72, 0x6b, (L >>> 24) & 255, (L >>> 16) & 255, (L >>> 8) & 255, L & 255];
+  return new Uint8Array([...hdr, ...th, ...trk]);
+}
+function encodeWav(chs, sr) {
+  const n = chs[0].length, nc = chs.length, dataLen = n * nc * 2, buf = new ArrayBuffer(44 + dataLen), v = new DataView(buf);
+  let p = 0; const ws = s => { for (const ch of s) v.setUint8(p++, ch.charCodeAt(0)); };
+  const u32 = x => { v.setUint32(p, x, true); p += 4; }, u16 = x => { v.setUint16(p, x, true); p += 2; };
+  ws('RIFF'); u32(36 + dataLen); ws('WAVE'); ws('fmt '); u32(16); u16(1); u16(nc); u32(sr); u32(sr * nc * 2); u16(nc * 2); u16(16); ws('data'); u32(dataLen);
+  for (let i = 0; i < n; i++) for (let c = 0; c < nc; c++) {
+    let s = chs[c][i] + (rnd() - rnd()) / 32768; s = s < -1 ? -1 : s > 1 ? 1 : s; // TPDF dither
+    v.setInt16(p, s < 0 ? s * 0x8000 : s * 0x7fff, true); p += 2;
+  }
+  return new Uint8Array(buf);
+}
+async function renderLoopWav(loops) {
+  const sr = 44100, plan = getPlan(), sd = plan.sd, loopDur = plan.total * sd, callDur = plan.callN * sd;
+  const rev = {}; for (const sec of ['call', 'resp']) if (state[sec].audioRev) rev[sec] = await renderRev(sec, sr);
+  const pre = Math.min(8, Math.ceil(3.6 / loopDur)), totalLoops = pre + loops;
+  const len = Math.ceil(totalLoops * loopDur * sr);
+  const oc = new OAC(2, len, sr), g = buildGraph(oc, {});
+  const offRev = (r, secStart) => {
+    let when = secStart - r.tail, o = 0; if (when < 0) { o = -when; when = 0; }
+    if (o >= r.buffer.duration || when >= len / sr) return;
+    const s = oc.createBufferSource(); s.buffer = r.buffer; s.connect(g.revIn); s.start(when, o);
+  };
+  for (let k = 0; k <= totalLoops; k++) {
+    const L = k * loopDur;
+    if (k < totalLoops) {
+      for (const sec of ['call', 'resp']) { if (rev[sec]) continue; for (const ev of plan.events[sec]) playEvent(oc, g, ev, L + ev.g * sd + 0.0005, sd); }
+      if (rev.resp) offRev(rev.resp, L + callDur);
+    }
+    if (rev.call) offRev(rev.call, L);
+  }
+  const buf = await renderOC(oc);
+  const s0 = Math.round(pre * loopDur * sr), s1 = Math.round(totalLoops * loopDur * sr);
+  return encodeWav([buf.getChannelData(0).subarray(s0, s1), buf.getChannelData(1).subarray(s0, s1)], sr);
+}
+// Minimal STORE zip (used only inside the Claude viewer, whose save allowlist has no .mid/.wav)
+const CRC_T = (() => { const t = new Uint32Array(256); for (let n = 0; n < 256; n++) { let c = n; for (let k = 0; k < 8; k++) c = c & 1 ? 0xedb88320 ^ (c >>> 1) : c >>> 1; t[n] = c >>> 0; } return t; })();
+function crc32(u8) { let c = 0xffffffff; for (let i = 0; i < u8.length; i++) c = CRC_T[(c ^ u8[i]) & 255] ^ (c >>> 8); return (c ^ 0xffffffff) >>> 0; }
+function makeZip(name, data) {
+  const nm = new TextEncoder().encode(name), crc = crc32(data), sz = data.length;
+  const lh = new DataView(new ArrayBuffer(30)); [[0, 0x04034b50, 4], [4, 20, 2], [6, 0, 2], [8, 0, 2], [10, 0, 2], [12, 33, 2], [14, crc, 4], [18, sz, 4], [22, sz, 4], [26, nm.length, 2], [28, 0, 2]].forEach(([o, v, w]) => w === 4 ? lh.setUint32(o, v, true) : lh.setUint16(o, v, true));
+  const cd = new DataView(new ArrayBuffer(46)); [[0, 0x02014b50, 4], [4, 20, 2], [6, 20, 2], [8, 0, 2], [10, 0, 2], [12, 0, 2], [14, 33, 2], [16, crc, 4], [20, sz, 4], [24, sz, 4], [28, nm.length, 2], [30, 0, 2], [32, 0, 2], [34, 0, 2], [36, 0, 2], [38, 0, 4], [42, 0, 4]].forEach(([o, v, w]) => w === 4 ? cd.setUint32(o, v, true) : cd.setUint16(o, v, true));
+  const cdOff = 30 + nm.length + sz, cdLen = 46 + nm.length;
+  const ed = new DataView(new ArrayBuffer(22)); [[0, 0x06054b50, 4], [4, 0, 2], [6, 0, 2], [8, 1, 2], [10, 1, 2], [12, cdLen, 4], [16, cdOff, 4], [20, 0, 2]].forEach(([o, v, w]) => w === 4 ? ed.setUint32(o, v, true) : ed.setUint16(o, v, true));
+  return new Blob([lh, nm, data, cd, nm, ed], { type: 'application/zip' });
+}
+let dlCap; // undefined = not in viewer; null = viewer without downloads; object = viewer downloads
+if (window.claude && typeof window.claude.use === 'function') { dlCap = null; window.claude.use('downloads').then(d => { dlCap = d; }).catch(() => {}); }
+async function deliver(filename, bytes, mime) {
+  if (dlCap === undefined) {
+    const url = URL.createObjectURL(new Blob([bytes], { type: mime }));
+    const a = document.createElement('a'); a.href = url; a.download = filename; document.body.appendChild(a); a.click();
+    setTimeout(() => { URL.revokeObjectURL(url); a.remove(); }, 5000);
+    toast('Saved ' + filename); return;
+  }
+  if (!dlCap) { toast('Downloads are not available in this view'); return; }
+  try { await dlCap.save({ filename: filename + '.zip', data: makeZip(filename, bytes) }); toast('Saved ' + filename + ' (zipped)'); }
+  catch (e) { toast(e && e.code === 'declined' ? 'Save cancelled' : 'Could not save: ' + ((e && e.message) || 'unavailable')); }
+}
+function baseName() { return `GOA_CR_${NOTE_NAMES[state.root].replace('#', 's')}_${SCALES[state.scale].short}_${state.bpm}BPM`; }
+
+/* ============================== UI ============================== */
+const toastEl = $('#toast'); let toastT = 0;
+function toast(msg) { toastEl.textContent = msg; toastEl.classList.add('show'); clearTimeout(toastT); toastT = setTimeout(() => toastEl.classList.remove('show'), 2200); }
+function setStatus(s) { $('#status').textContent = s; }
+const getPath = p => p.split('.').reduce((o, k) => o[k], state);
+const setPath = (p, v) => { const ks = p.split('.'), last = ks.pop(); ks.reduce((o, k) => o[k], state)[last] = v; };
+
+function fmt(path, v) { if (path === 'bpm') return String(v); return Math.round(v * 100); }
+function paintRange(inp) { const p = (inp.value - inp.min) / (inp.max - inp.min) * 100; inp.style.setProperty('--p', p + '%'); const o = inp.parentElement.querySelector('output'); if (o) o.textContent = fmt(inp.dataset.bind, +inp.value); }
+
+// build segments
+for (const seg of $$('[data-seg]')) {
+  const path = seg.dataset.seg;
+  const opts = path === 'root' ? NOTE_NAMES.map((n, i) => [i, n]) : seg.dataset.opts.split(',').map(o => { const [v, l] = o.split(':'); return [isNaN(+v) ? v : +v, l || v]; });
+  seg.innerHTML = path.endsWith('.len') ? opts.map(([v]) => `<button class="btn" data-v="${v}" aria-label="${v} steps, ${BAR_TXT[v / 16]}"><b>${v}</b><small>${BAR_TXT[v / 16]}</small></button>`).join('') : opts.map(([v, l]) => `<button class="btn" data-v="${v}">${l}</button>`).join('');
+  seg.addEventListener('click', e => {
+    const b = e.target.closest('button'); if (!b) return;
+    const raw = b.dataset.v, v = isNaN(+raw) ? raw : +raw;
+    if (getPath(path) === v) return;
+    setPath(path, v); onSet(path, v); syncUI();
+  });
+}
+const SCALE_LABEL = { phrygianDom: 'Phrygian Dom (Hijaz)', doubleHarm: 'Double Harmonic', aeolian: 'Natural Minor', hungMinor: 'Hungarian Minor' };
+$('#scale').innerHTML = Object.entries(SCALES).map(([k, s]) => `<option value="${k}" title="${s.name}">${SCALE_LABEL[k]}</option>`).join('');
+$('#root').innerHTML = NOTE_NAMES.map((n, i) => `<option value="${i}">${n}</option>`).join('');
+$('#root').addEventListener('change', e => { state.root = +e.target.value; onSet('root'); syncUI(); });
+$('#scale').addEventListener('change', e => { state.scale = e.target.value; onSet('scale'); syncUI(); });
+
+for (const inp of $$('input[data-bind]')) {
+  inp.addEventListener('input', () => { setPath(inp.dataset.bind, +inp.value); paintRange(inp); onSet(inp.dataset.bind, +inp.value, true); });
+  inp.addEventListener('change', () => onSet(inp.dataset.bind, +inp.value, false, true));
+}
+for (const b of $$('[data-toggle]')) b.addEventListener('click', () => {
+  const p = b.dataset.toggle; setPath(p, !getPath(p));
+  const [sec, key] = p.split('.');
+  if (key === 'audioRev') { ensureAudio(); }
+  if (key === 'midiRev') flip[sec] = performance.now();
+  if (key === 'locked') { saveState(); toast(`${sec === 'call' ? 'Call' : 'Response'} ${state[sec].locked ? 'locked' : 'unlocked'}`); }
+  else changed(sec);
+  if (key === 'audioRev' && !state[sec].audioRev) revStat(sec);
+  syncUI();
+});
+
+let rendTimer = 0;
+function onSet(path, v, live, commit) {
+  const [head, key] = path.split('.');
+  if (head === 'synA' || head === 'synB' || head === 'fx') {
+    applyParams(G);
+    const secs = (head === 'fx' ? ['call', 'resp'] : secsOn(head === 'synA' ? '303' : 'lead')).filter(s => state[s].audioRev);
+    if (secs.length) { if (commit || !live) changed(secs); else { clearTimeout(rendTimer); rendTimer = setTimeout(() => changed(secs), 350); } }
+    else saveState();
+    return;
+  }
+  if (path === 'bpm') { applyParams(G); if (live && !commit) { planCache = null; refreshInfo(); clearTimeout(rendTimer); rendTimer = setTimeout(() => changed('both'), 350); } else changed('both'); return; }
+  if (key === 'density') { saveState(); return; }
+  if (key === 'gate' || key === 'slidePct' || key === 'accPct') { if (live && !commit) { planCache = null; clearTimeout(rendTimer); rendTimer = setTimeout(() => changed(head), 350); } else changed(head); return; }
+  if (key === 'len') {
+    const S = state[head];
+    if (S.locked) S.steps = resizeSteps(S.steps, v);
+    else S.steps = head === 'call' ? genCall(v, S.density) : genResp(v, S.density, state.call.steps);
+    changed('both'); return;
+  }
+  if (path === 'synthMode') { planCache = null; applyParams(G); syncEngines(); toast({ u303: 'Unified 303: one acid voice for both phrases', ulead: 'Unified Lead: one FM voice for both phrases', dual: 'Dual split: 303 call, FM lead response' }[v]); }
+  changed('both');
+}
+
+function regen(sec, quiet) {
+  const S = state[sec];
+  if (S.locked) { if (!quiet) { bump(sec); toast(`${sec === 'call' ? 'Call' : 'Response'} is locked`); } return false; }
+  S.steps = sec === 'call' ? genCall(S.len, S.density) : genResp(S.len, S.density, state.call.steps);
+  return true;
+}
+function mutate(sec, quiet) {
+  if (state[sec].locked) { if (!quiet) { bump(sec); toast(`${sec === 'call' ? 'Call' : 'Response'} is locked`); } return false; }
+  mutateSteps(sec); return true;
+}
+function bump(sec) { for (const b of $$(`[data-toggle="${sec}.locked"]`)) { b.classList.remove('shake'); void b.offsetWidth; b.classList.add('shake'); } }
+const pulse = { call: 0, resp: 0 };
+
+$$('[data-act]').forEach(b => b.addEventListener('click', () => {
+  ensureAudio(); const sec = b.dataset.sec;
+  if ((b.dataset.act === 'regen' ? regen : mutate)(sec)) { pulse[sec] = performance.now(); changed(sec); }
+}));
+$('#gen').addEventListener('click', () => {
+  ensureAudio(); let any = false;
+  for (const sec of ['call', 'resp']) if (regen(sec, true)) { any = true; pulse[sec] = performance.now(); }
+  if (!any) { bump('call'); bump('resp'); toast('Both sections are locked'); return; }
+  changed('both');
+});
+$('#mutBoth').addEventListener('click', () => {
+  ensureAudio(); let any = false;
+  for (const sec of ['call', 'resp']) if (mutate(sec, true)) { any = true; pulse[sec] = performance.now(); }
+  if (!any) { bump('call'); bump('resp'); toast('Both sections are locked'); return; }
+  changed('both');
+});
+// One-click reset to a clean, classic 16-step Goa arp (key and tempo are kept)
+const ARP_PRESET = {
+  synthMode: 'u303', mode: 'straight',
+  call: { len: 16, density: 0.7, gate: 0.4, slidePct: 0.2, accPct: 0.25 },
+  resp: { len: 16, density: 0.7, gate: 0.4, slidePct: 0.2, accPct: 0.22 },
+  synA: { wave: 'sawtooth', cutoff: 0.45, reso: 0.55, envMod: 0.5, decay: 0.4, accent: 0.5, drive: 0.4, level: 0.8 },
+  synB: { fm: 0.45, detune: 0.35, cutoff: 0.6, ftype: 'lowpass', level: 0.72 },
+  fx: { reverb: 0.15, delay: 0.15, feedback: 0.4 }
+};
+function resetToDefaultArp() {
+  ensureAudio();
+  state.synthMode = ARP_PRESET.synthMode; state.mode = ARP_PRESET.mode;
+  for (const sec of ['call', 'resp']) Object.assign(state[sec], ARP_PRESET[sec], { locked: false, midiRev: false, audioRev: false });
+  for (const k of ['synA', 'synB', 'fx']) Object.assign(state[k], ARP_PRESET[k]);
+  editTab = '303'; flip.call = flip.resp = -1;
+  state.call.steps = genCall(16, state.call.density);
+  state.resp.steps = genResp(16, state.resp.density, state.call.steps);
+  applyParams(G);
+  pulse.call = pulse.resp = performance.now();
+  changed('both'); syncUI();
+  toast('Default arp: Unified 303 · 16 + 16 steps · fresh pattern');
+}
+$('#resetArp').addEventListener('click', resetToDefaultArp);
+$('#play').addEventListener('click', () => { playing ? stopPlay() : startPlay(); });
+const nudge = d => { state.bpm = clamp(state.bpm + d, 135, 152); applyParams(G); changed('both'); syncUI(); };
+$('#bpmDn').addEventListener('click', () => nudge(-1));
+$('#bpmUp').addEventListener('click', () => nudge(1));
+
+$$('[data-exp]').forEach(b => b.addEventListener('click', () => {
+  const w = b.dataset.exp, nm = `${baseName()}_${w === 'full' ? 'Full' : w === 'call' ? 'Call' : 'Response'}.mid`;
+  deliver(nm, buildMidi(w), 'audio/midi');
+}));
+$('#expWav').addEventListener('click', async () => {
+  const b = $('#expWav'); if (b.disabled) return;
+  const loops = +$('#wavLoops').value; b.disabled = true; b.textContent = 'RENDERING…';
+  try { const bytes = await renderLoopWav(loops); await deliver(`${baseName()}_${loops}loop.wav`, bytes, 'audio/wav'); }
+  catch (e) { toast('WAV render failed: ' + e.message); }
+  b.disabled = false; b.textContent = '⬇ EXPORT WAV';
+});
+$('#wavLoops').addEventListener('change', () => {});
+
+document.addEventListener('keydown', e => {
+  if (e.target.closest('select,input:not([type=range])') || e.metaKey || e.ctrlKey || e.altKey) return;
+  if (e.code === 'Space') { e.preventDefault(); playing ? stopPlay() : startPlay(); }
+  else if (e.key === 'g' || e.key === 'G') $('#gen').click();
+  else if (e.key === 'm' || e.key === 'M') $('#mutBoth').click();
+  else if (e.key === 'd' || e.key === 'D') resetToDefaultArp();
+});
+
+function syncUI() {
+  for (const seg of $$('[data-seg]')) { const v = getPath(seg.dataset.seg); for (const b of seg.children) b.classList.toggle('on', String(v) === b.dataset.v); }
+  for (const b of $$('[data-toggle]')) b.classList.toggle('on', !!getPath(b.dataset.toggle));
+  for (const inp of $$('input[data-bind]')) { inp.value = getPath(inp.dataset.bind); paintRange(inp); }
+  $('#scale').value = state.scale; $('#root').value = state.root;
+  $('#bpmVal').textContent = state.bpm;
+  for (const sec of ['call', 'resp']) { $$(`[data-act][data-sec="${sec}"]`).forEach(b => b.disabled = state[sec].locked); revStat(sec); }
+  syncEngines();
+  refreshInfo();
+}
+let editTab = '303';
+function syncEngines() {
+  const m = state.synthMode;
+  const show303 = m === 'u303' || (m === 'dual' && editTab === '303');
+  $('#v-303').hidden = !show303; $('#v-lead').hidden = show303;
+  $('#editTabs').hidden = m !== 'dual';
+  for (const b of $$('#editTabs .btn')) b.classList.toggle('on', b.dataset.tab === editTab);
+  $('[data-vnote="303"]').textContent = m === 'dual' ? '→ CALL' : '';
+  $('[data-vnote="lead"]').textContent = m === 'dual' ? '→ RESP' : '';
+  $('#synEng').textContent = { u303: 'one 303 · both phrases', ulead: 'one FM lead · both phrases', dual: '303 call · lead response' }[m];
+  for (const sec of ['call', 'resp']) $(`[data-eng="${sec}"]`).textContent = engineOf(sec) === '303' ? '→ ACID 303' : '→ FM LEAD';
+  $('[data-seg="synthMode"]').title = { u303: 'Both phrases play through one Acid 303 in the same bass register: identical filter, envelope, accent and drive.', ulead: 'Both phrases play through one FM lead in the same register.', dual: 'Call on the Acid 303, Response on the FM lead.' }[m];
+  fitScreen();
+}
+$$('#editTabs .btn').forEach(b => b.addEventListener('click', () => { editTab = b.dataset.tab; syncEngines(); }));
+// Zero-scroll safety net: if the rack is taller than the window (small laptop, browser chrome, side pane), scale it to fit.
+function fitScreen() {
+  const app = $('.app'); app.style.zoom = '';
+  if (innerWidth < 720) return;
+  const need = app.getBoundingClientRect().height;
+  if (need > innerHeight) app.style.zoom = Math.max(0.62, (innerHeight - 2) / need).toFixed(3);
+}
+let fitT = 0; addEventListener('resize', () => { clearTimeout(fitT); fitT = setTimeout(fitScreen, 80); });
+function refreshInfo() {
+  const plan = getPlan(), loopDur = plan.total * plan.sd, beats = loopDur * state.bpm / 60;
+  const iv = SCALES[state.scale].iv;
+  $('#scaleNotes').textContent = iv.map(x => NOTE_NAMES[(state.root + x) % 12]).join(' ');
+  $('#loopInfo').textContent = `${NOTE_NAMES[state.root]} ${SCALES[state.scale].short} · ${state.bpm} BPM · ${(beats / 4).toFixed(beats % 4 ? 2 : 0)} bar · ${loopDur.toFixed(2)}s`;
+  for (const sec of ['call', 'resp']) { const n = state[sec].len; $(`[data-badge="${sec}"]`).textContent = `${n} st (${barsTxt(n)})`; }
+  $('[data-seg="mode"]').title = { straight: 'Straight 16th grid.', triplet: '1/16 triplets: six steps per beat, phrases rush ahead of the bar.', gallop: 'Goa gallop: downbeat 16ths duck out for the kick, rolling off-16ths drive.' }[state.mode];
+}
+
+/* ============================== VISUALIZER ============================== */
+const cv = $('#viz'), cx = cv.getContext('2d'), sc = $('#scope'), sx = sc.getContext('2d');
+const flip = { call: -1, resp: -1 };
+const COL = { call: [0, 240, 255], resp: [255, 42, 133] };
+const rgba = (c, a) => `rgba(${c[0]},${c[1]},${c[2]},${a})`;
+function fit(c) { const r = c.getBoundingClientRect(), d = Math.min(2, window.devicePixelRatio || 1), w = Math.round(r.width * d), h = Math.round(r.height * d); if (c.width !== w || c.height !== h) { c.width = w; c.height = h; } return { w: r.width, h: r.height, d }; }
+let scopeBuf = null;
+function draw() {
+  requestAnimationFrame(draw);
+  if (actx && playing) { const now = actx.currentTime; while (visQ.length && visQ[0].t <= now) curStep = visQ.shift().i; }
+  const plan = getPlan(), { w, h, d } = fit(cv), now = performance.now();
+  cx.setTransform(d, 0, 0, d, 0, 0); cx.clearRect(0, 0, w, h);
+  const total = plan.total, padX = 4, top = 16, stripH = 6, rollB = h - stripH - 7, rollH = rollB - top;
+  const cw = (w - padX * 2) / total;
+  const all = [...plan.raw.call, ...plan.raw.resp].map(n => n.midi); if (!all.length) all.push(60);
+  const lo = Math.min(...all) - 1, hi = Math.max(...all) + 1, rowH = rollH / (hi - lo + 1);
+  const y = m => top + (hi - m) * rowH;
+  const beat = state.mode === 'triplet' ? 6 : 4, bar = beat * 4;
+  for (const sec of ['call', 'resp']) {
+    const N = sec === 'call' ? plan.callN : plan.respN, x0 = padX + (sec === 'call' ? 0 : plan.callN) * cw, sw = N * cw, c = COL[sec];
+    const pl = Math.max(0, 1 - (now - pulse[sec]) / 500);
+    cx.fillStyle = rgba(c, 0.045 + pl * 0.12); cx.fillRect(x0, top - 4, sw, rollH + 8);
+    cx.font = '600 9.5px ui-monospace,Menlo,monospace'; cx.fillStyle = rgba(c, 0.9); cx.textBaseline = 'middle';
+    const tags = [sec === 'call' ? 'CALL' : 'RESPONSE', N + ' st'];
+    if (state[sec].locked) tags.push('LOCK');
+    if (state[sec].midiRev) tags.push('⇄ MIDI REV');
+    if (state[sec].audioRev) tags.push(revBuf[sec] ? '◂◂ AUDIO REV' : '◂◂ rendering');
+    cx.fillText(tags.join(' · '), x0 + 4, 7, sw - 6);
+    // gallop kick ghosts & grid
+    for (let i = 0; i < N; i++) {
+      const gi = (sec === 'call' ? 0 : plan.callN) + i, x = padX + gi * cw;
+      if (state.mode === 'gallop' && gi % 4 === 0) { cx.fillStyle = 'rgba(255,255,255,0.035)'; cx.fillRect(x, top - 4, cw, rollH + 8); }
+      if (i % beat === 0) { cx.fillStyle = i % bar === 0 ? 'rgba(255,255,255,0.13)' : 'rgba(255,255,255,0.05)'; cx.fillRect(x, top - 4, 1, rollH + 8); }
+    }
+    // audio-reverse: swell wedge before the section
+    if (state[sec].audioRev) {
+      const tailSteps = REV_TAIL / plan.sd, ww = Math.min(tailSteps * cw, w - padX * 2 - sw);
+      const xe = sec === 'call' ? padX + total * cw : x0, xs = xe - ww;
+      const gr = cx.createLinearGradient(xs, 0, xe, 0); gr.addColorStop(0, rgba(c, 0)); gr.addColorStop(1, rgba(c, 0.32));
+      cx.fillStyle = gr; cx.beginPath(); cx.moveTo(xs, rollB); cx.lineTo(xe, top - 4); cx.lineTo(xe, rollB); cx.closePath(); cx.fill();
+      cx.save(); cx.beginPath(); cx.rect(x0, top - 4, sw, rollH + 8); cx.clip();
+      cx.strokeStyle = rgba(c, 0.08); cx.lineWidth = 1;
+      for (let k = -rollH; k < sw; k += 9) { cx.beginPath(); cx.moveTo(x0 + k, top - 4); cx.lineTo(x0 + k + rollH + 8, rollB + 4); cx.stroke(); }
+      cx.restore();
+    }
+    // notes (with flip animation on MIDI reverse)
+    cx.save(); cx.beginPath(); cx.rect(x0, top - 4, sw, rollH + 8); cx.clip();
+    let s = 1; if (flip[sec] >= 0) { const p = (now - flip[sec]) / 360; if (p >= 1) flip[sec] = -1; else s = -Math.cos(p * Math.PI); }
+    const mid = x0 + sw / 2; cx.translate(mid, 0); cx.scale(Math.abs(s) < 0.02 ? 0.02 : s, 1); cx.translate(-mid, 0);
+    const played = new Set(plan.notes[sec].map(n => n.g)), gate = state[sec].gate;
+    const list = plan.raw[sec];
+    for (let k = 0; k < list.length; k++) {
+      const n = list[k], nx = list[k + 1], x = padX + n.g * cw + 1;
+      const legato = n.slide && nx && nx.pos === n.pos + n.len;
+      const nw = legato ? Math.max(3, n.len * cw) : Math.max(2, gateDur(n.len, gate, plan.sd) / plan.sd * cw - 1), ny = y(n.midi), nh = Math.max(3, rowH * 0.82);
+      const ghost = !played.has(n.g);
+      const active = playing && curStep >= n.g && curStep < n.g + n.len && !isRevAt(sec, loopStart);
+      if (ghost) { cx.strokeStyle = rgba(c, 0.35); cx.setLineDash([2, 2]); cx.strokeRect(x + 0.5, ny + 0.5, nw - 1, nh - 1); cx.setLineDash([]); continue; }
+      cx.shadowColor = rgba(c, active ? 1 : 0.6); cx.shadowBlur = active ? 16 : 6;
+      cx.fillStyle = active ? '#fff' : rgba(c, n.acc ? 1 : 0.72);
+      cx.fillRect(x, ny, nw, nh); cx.shadowBlur = 0;
+      if (n.acc) { cx.fillStyle = 'rgba(255,255,255,0.85)'; cx.fillRect(x, ny, nw, 1.5); }
+      if (legato) { const gx = padX + nx.g * cw + 1, gy = y(nx.midi) + nh / 2, sx0 = Math.max(x, gx - Math.min(cw * 0.7, 10)); cx.strokeStyle = active ? '#fff' : rgba(c, 1); cx.lineWidth = 2; cx.shadowColor = rgba(c, 1); cx.shadowBlur = 8; cx.beginPath(); cx.moveTo(sx0, ny + nh / 2); cx.lineTo(gx + 2, gy); cx.stroke(); cx.shadowBlur = 0; }
+    }
+    cx.restore();
+  }
+  // divider
+  cx.fillStyle = 'rgba(255,255,255,0.35)'; cx.fillRect(padX + plan.callN * cw - 0.5, top - 8, 1, rollH + 16);
+  // playhead
+  if (playing && curStep >= 0 && curStep < total) {
+    const x = padX + curStep * cw, sec = curStep < plan.callN ? 'call' : 'resp';
+    const gr = cx.createLinearGradient(0, top, 0, rollB); gr.addColorStop(0, 'rgba(255,255,255,0.0)'); gr.addColorStop(0.5, 'rgba(255,255,255,0.14)'); gr.addColorStop(1, 'rgba(255,255,255,0.0)');
+    cx.fillStyle = gr; cx.fillRect(x, top - 4, cw, rollH + 8);
+    cx.fillStyle = rgba(COL[sec], 0.9); cx.fillRect(x, top - 4, Math.max(1.5, cw * 0.12), rollH + 8);
+  }
+  // LED step strip
+  const starts = new Set([...plan.notes.call, ...plan.notes.resp].map(n => n.g));
+  for (let i = 0; i < total; i++) {
+    const sec = i < plan.callN ? 'call' : 'resp', c = COL[sec], x = padX + i * cw + 1, yy = h - stripH - 2, ww = Math.max(1, cw - 2);
+    const isCur = playing && i === curStep;
+    cx.fillStyle = isCur ? '#fff' : starts.has(i) ? rgba(c, 0.75) : 'rgba(255,255,255,0.07)';
+    if (isCur) { cx.shadowColor = rgba(c, 1); cx.shadowBlur = 12; }
+    cx.fillRect(x, yy, ww, stripH); cx.shadowBlur = 0;
+  }
+  $('#vzStep').innerHTML = `STEP <b>${playing && curStep >= 0 ? String(curStep + 1).padStart(2, '0') : '--'}</b> / ${total}`;
+  // scope
+  const s2 = fit(sc); sx.setTransform(s2.d, 0, 0, s2.d, 0, 0); sx.clearRect(0, 0, s2.w, s2.h);
+  sx.fillStyle = 'rgba(255,255,255,0.05)'; sx.fillRect(0, s2.h / 2, s2.w, 1);
+  if (G && G.an) {
+    if (!scopeBuf) scopeBuf = new Float32Array(G.an.fftSize);
+    G.an.getFloatTimeDomainData(scopeBuf);
+    let st = 0; for (let i = 1; i < 1024; i++) if (scopeBuf[i - 1] < 0 && scopeBuf[i] >= 0) { st = i; break; }
+    const gr = sx.createLinearGradient(0, 0, s2.w, 0); gr.addColorStop(0, '#00f0ff'); gr.addColorStop(1, '#ff2a85');
+    sx.strokeStyle = gr; sx.lineWidth = 1.6; sx.shadowColor = 'rgba(255,255,255,.35)'; sx.shadowBlur = 6; sx.beginPath();
+    const n = 1024;
+    for (let i = 0; i < n; i++) { const xx = i / (n - 1) * s2.w, yy = s2.h / 2 - scopeBuf[st + i] * s2.h * 0.45; i ? sx.lineTo(xx, yy) : sx.moveTo(xx, yy); }
+    sx.stroke(); sx.shadowBlur = 0;
+  }
+}
+
+/* ============================== BOOT ============================== */
+if (!loadState()) {
+  state.call.steps = genCall(state.call.len, state.call.density);
+  state.resp.steps = genResp(state.resp.len, state.resp.density, state.call.steps);
+}
+for (const sec of ['call', 'resp']) {
+  const S = state[sec];
+  for (const x of S.steps) { if (x.sr === undefined) x.sr = x.slide ? rnd() * S.slidePct : rnd(); if (x.ar === undefined) x.ar = x.acc ? rnd() * S.accPct : rnd(); delete x.slide; delete x.acc; }
+  if (!LENGTHS.includes(S.len)) { S.len = 16; S.steps = resizeSteps(S.steps, 16); }
+  sanitize(S.steps);
+}
+// Response density always opens at 65%; a sparse saved response (left over from a low-density session) is refreshed unless locked.
+state.resp.density = 0.65;
+if (!state.resp.locked && state.resp.steps.filter(x => x.on).length < Math.max(3, state.resp.len * 0.35)) state.resp.steps = genResp(state.resp.len, state.resp.density, state.call.steps);
+syncUI();
+for (const sec of ['call', 'resp']) if (state[sec].audioRev) requestRev(sec);
+requestAnimationFrame(draw);
+document.addEventListener('visibilitychange', () => { if (!document.hidden && actx && playing && actx.state !== 'running') actx.resume().catch(() => {}); });
+window.__goa = { state: () => state, getPlan, buildMidi, renderLoopWav, renderRev, startPlay, stopPlay, mutateSteps, genCall, genResp, revBuf, ensureAudio };
+}
+</script>
+</body>
+</html>

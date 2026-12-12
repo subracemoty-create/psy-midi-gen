@@ -230,3 +230,18 @@ PLUGIN_CODE (4 תווים ייחודיים), שם התיקייה ב-Music, שם 
 4. להוסיף JUCE + גשר + CI למק.
 5. לבדוק ב-Linux, לדחוף, לחכות ל-build.
 6. `curl | bash` במק → Rescan ב-Ableton.
+
+## 13. אפליקציה שנייה באותה שיטה: Goa Call & Response (שיטת "לופ מרונדר")
+
+כשלאפליקציה יש סאונד מורכב (כמה סינתים, Reverb, Delay, Reverse) – לא משכתבים את ה-DSP ל-C++:
+- `goa/app.html` = האפליקציה המקורית כמו שהיא. `goa/wrap.py` מוסיף לה את הגשר בזמן הבנייה (CMake מריץ אותו) ומוציא HTML ב-ASCII.
+- בתוך הפלאגין ה-JS מרנדר את הלופ offline (אותם סינתים ו-FX) ב-sample rate של Ableton ושולח WAV (base64) לפלאגין.
+- הפלאגין מנגן את הלופ לפי המיקום המוזיקלי (ppq mod אורך הלופ בביטים) → מסונכרן ל-Ableton, זהה לצליל של האפליקציה.
+- MIDI out: רשימת תווים בביטים [start, end, note, vel] שה-JS שולח; הפלאגין מנגן אותה בלופ מול ה-ppq.
+- BPM עוקב אחרי Ableton (מתעדכן ומרנדר מחדש); בתוך Ableton כפתורי ה-BPM נעולים, ב-Standalone פתוחים.
+- Drag WAV / Save .wav = הלופ המרונדר כפול מספר הלופים שנבחר (WAV 16-bit), נכתב ל-Music/Goa Call & Response.
+- ה-state של הפרויקט שומר גם את ה-WAV של הלופ, כך שהפלאגין מנגן גם בלי לפתוח את החלון.
+- שם עם `&`: PRODUCT_NAME בלי & (שם הקבצים: "Goa Call and Response"), ו-PLUGIN_NAME עם & (מה ש-Ableton מציג).
+  `&` ב-PRODUCT_NAME שובר את פקודות הבנייה של JUCE.
+- Release נפרד: `goa-mac-latest`, workflow נפרד (`build-goa-mac.yml`), מתקין נפרד (`install-goa.sh`).
+- עדכון האפליקציה: מחליפים את `goa/app.html` ודוחפים – הבנייה וה-Release מתעדכנים לבד.

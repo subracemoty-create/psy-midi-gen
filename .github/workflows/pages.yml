@@ -25,7 +25,7 @@ jobs:
       - name: Collect site files
         run: |
           mkdir site
-          cp -R index.html manifest.webmanifest sw.js install.sh icons site/
+          cp -R index.html manifest.webmanifest sw.js install.sh install-goa.sh icons site/
       - uses: actions/upload-pages-artifact@v4
         with:
           path: site

@@ -22,3 +22,9 @@ See [docs/PROJECT_BLUEPRINT.md](docs/PROJECT_BLUEPRINT.md) - everything we built
 - `manifest.webmanifest`, `sw.js`, `icons/` - phone/PWA install
 - `plugin/` - JUCE 8 plugin (C++): host-synced sequencer, mono preview synth, MIDI out, drag-to-DAW
 - `.github/workflows/build-mac.yml` - builds the universal Mac binaries and publishes the `mac-latest` release
+
+## Goa Call & Response plugin (Moty)
+Same method, second app: `goa/app.html` is the web app; `goa/wrap.py` adds the plugin bridge at build time; `goa/plugin/` is the JUCE plugin.
+It plays the app's own rendered loop (same 303 / FM lead, reverb, delay and reverse) in sync with Ableton, sends the MIDI out, and has Drag MIDI / Drag WAV / Save .mid / Save .wav.
+- Install on the Mac: `curl -fsSL https://subracemoty-create.github.io/psy-midi-gen/install-goa.sh | bash`
+- To update the app: replace `goa/app.html` and push - the Mac build and the `goa-mac-latest` release update automatically.
