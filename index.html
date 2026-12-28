@@ -273,7 +273,7 @@ function genBass(){
       if(turn){const p=(bar-1)/2,ti=p%4===3?tC:p%2===1?tB:tA;notes=turns[ti].slice(3-offs.length)}
       else if(k>0&&chance(V*.25))notes[notes.length-1]=pick([fifth,oct,ten,oct]);
       offs.forEach((o,j)=>{const s=out[bar*16+k*4+o],n=notes[j];s.on=true;s.n=n;
-        s.v=vel((o===3?108:o===1?94:86)+rint(-5,5)+(n!==root?6:0));s.acc=s.v>=108;s.g=+(.5+R()*.12).toFixed(2);
+        s.v=100;s.acc=false;s.g=+(.5+R()*.12).toFixed(2);   // psy bass: every note identical, no accent
         s.r=n===ten?'t':(k===0&&j===0?'a':'')});
     }
   }
@@ -393,15 +393,15 @@ function mutate(){
   if(!cand.length){toast('Nothing to mutate \u2014 all notes are locked');return}
   for(let i=cand.length-1;i>0;i--){const j=Math.floor(R()*(i+1));[cand[i],cand[j]]=[cand[j],cand[i]]}
   const k=Math.max(1,Math.round(cand.length*.25));
-  const ops={bass:[['fifth',2],['oct',2],['ten',2],['root',1],['vel',1]],acid:[['step',3],['oct',2],['acc',1.5],['slide',1.5],['ten',1.5]],melody:[['step',3],['oct',1],['ten',1],['vel',1]]}[S.mode];
+  const ops={bass:[['fifth',2],['oct',2],['ten',2],['root',1]],acid:[['step',3],['oct',2],['acc',1.5],['slide',1.5],['ten',1.5]],melody:[['step',3],['oct',1],['ten',1],['vel',1]]}[S.mode];
   const now=performance.now();
   cand.slice(0,k).forEach(i=>{const s=steps[i]={...steps[i]};
-    if(i%16===0||s.r==='a')s.v=vel(s.v+rint(-10,10));
+    if(i%16===0||s.r==='a'){if(S.mode!=='bass')s.v=vel(s.v+rint(-10,10))}
     else{const op=wpick(ops);
       if(op==='fifth'){s.n=hb+7;s.r=''}
       else if(op==='root'){s.n=hb;s.r=''}
       else if(op==='oct'){s.n+=s.n+12<=hb+26?12:-12;if(s.r==='t')s.r=''}
-      else if(op==='ten'){let n=hb+T.semi;while(n<s.n-6)n+=12;while(n>s.n+6)n-=12;s.n=n;s.r='t';s.v=vel(Math.max(s.v,110));s.acc=true}
+      else if(op==='ten'){let n=hb+T.semi;while(n<s.n-6)n+=12;while(n>s.n+6)n-=12;s.n=n;s.r='t';if(S.mode!=='bass'){s.v=vel(Math.max(s.v,110));s.acc=true}}
       else if(op==='step'){s.n=hb+deg(degreeOf(s.n,hb)+pick([-1,1]));s.r=''}
       else if(op==='acc'){s.acc=!s.acc;s.v=vel(s.acc?118+rint(0,8):74+rint(0,14))}
       else if(op==='slide'){if(steps[(i+1)%N].on){s.sl=!s.sl;s.g=s.sl?1:.5}else{s.acc=!s.acc;s.v=vel(s.acc?118:80)}}
@@ -797,7 +797,8 @@ function start(data){
   let d=data&&data.S?data:null;
   if(!d&&!JB){try{d=JSON.parse(localStorage.getItem('psygen')||'null')}catch(e){d=null}}
   if(d&&d.S){S={...S,...d.S,syn:{...S.syn,...(d.S.syn||{})},wav:{...S.wav,...(d.S.wav||{})}};if(!SCALES[S.scale])S.scale='Phrygian Dominant';if(!STYLES[S.mode]){S.mode='bass';S.style='kbbb'}
-    if(Array.isArray(d.steps)&&d.steps.length===S.bars*16){steps=d.steps;locks=Array.isArray(d.locks)?d.locks.slice(0,steps.length):[]}}
+    if(Array.isArray(d.steps)&&d.steps.length===S.bars*16){steps=d.steps;locks=Array.isArray(d.locks)?d.locks.slice(0,steps.length):[]}
+    if(S.mode==='bass')steps=steps.map(x=>x.on?{...x,acc:false,v:100}:x)}
   buildUI();syncUI();
   if(steps.length!==S.bars*16)generate(true);else{info='restored from last session';render();save()}
 }
