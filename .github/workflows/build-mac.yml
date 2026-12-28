@@ -1,4 +1,5 @@
 name: Build Mac plugin
+# Builds the Subrace plugin (VST3 + AU + app) for Mac and publishes the mac-latest release
 
 on:
   push:
