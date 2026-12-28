@@ -472,13 +472,21 @@ function makeChain(c,live){
   ch.duck=c.createGain();ch.vol=c.createGain();ch.vol.gain.value=S.syn.vol;
   ch.osc=c.createOscillator();ch.osc.type=S.syn.wave;ch.filt=c.createBiquadFilter();ch.filt.type='lowpass';ch.vca=c.createGain();ch.vca.gain.value=0;
   ch.osc.connect(ch.filt);ch.filt.connect(ch.vca);ch.vca.connect(sh);sh.connect(ch.vol);ch.vol.connect(ch.duck);ch.duck.connect(ch.master);ch.osc.start(0);
+  ch.lastEnd=0;
   ch.noise=c.createBuffer(1,Math.floor(c.sampleRate*.4),c.sampleRate);const d=ch.noise.getChannelData(0);for(let i=0;i<d.length;i++)d[i]=R()*2-1;
   return ch;
 }
 function initAudio(){if(ac)return;ac=new(window.AudioContext||window.webkitAudioContext)();L=makeChain(ac,true)}
 function applySynth(){if(!ac)return;L.osc.type=S.syn.wave;L.vol.gain.setTargetAtTime(S.syn.vol,ac.currentTime,.02)}
 function voice(ch,t,s,glide,dur,slideOut,P){
-  const osc=ch.osc,filt=ch.filt,vca=ch.vca,f=440*2**((s.n-69)/12),g=.16+.3*(s.v/127)*(s.acc?1.15:1);
+  const f=440*2**((s.n-69)/12),g=.16+.3*(s.v/127)*(s.acc?1.15:1);
+  // restart the waveform on each new (non-slid) note once the previous one has died away:
+  // a running oscillator starts every note at a random point in its cycle, so a low bass hits up to ~10 ms late
+  if(!glide&&t>=ch.lastEnd){
+    const o=ch.c.createOscillator();o.type=S.syn.wave;o.frequency.setValueAtTime(f,t);o.connect(ch.filt);o.start(t);
+    const old=ch.osc;try{old.stop(t)}catch(e){}old.onended=()=>{try{old.disconnect()}catch(e){}};ch.osc=o;
+  }
+  const osc=ch.osc,filt=ch.filt,vca=ch.vca;
   osc.frequency.cancelScheduledValues(t);
   if(glide)osc.frequency.setTargetAtTime(f,t,.018);else osc.frequency.setValueAtTime(f,t);
   vca.gain.cancelScheduledValues(t);filt.frequency.cancelScheduledValues(t);
@@ -489,6 +497,7 @@ function voice(ch,t,s,glide,dur,slideOut,P){
     filt.frequency.setTargetAtTime(peak,t,.0015);filt.frequency.setTargetAtTime(P.cut,t+.006,P.dec*(s.acc?.45:.33));
   }else{vca.gain.setTargetAtTime(g*.6,t,.01);filt.frequency.setTargetAtTime(P.cut,t,.02)}
   if(!slideOut)vca.gain.setTargetAtTime(0,t+Math.max(.02,dur),.008);
+  ch.lastEnd=slideOut?Infinity:t+Math.max(.02,dur)+.04;
 }
 function kick(ch,t){
   const c=ch.c,o=c.createOscillator(),g=c.createGain();
@@ -507,9 +516,25 @@ function schedStep(ch,i,t,spb,o){
   const s=steps[i];
   if(s.on){const pv=steps[(i-1+N)%N],nx=steps[(i+1)%N];voice(ch,t,s,pv.on&&pv.sl,s.g*spb,s.sl&&nx.on,o.P||S.syn)}
 }
+// Scheduler clock: a Worker keeps ticking when the browser throttles the page's own timers
+// (window in the background, Ableton in front); setInterval is only the fallback.
+let wk=null;
+function startTicker(){
+  try{
+    const src="let t=null;onmessage=e=>{clearInterval(t);if(e.data==='go')t=setInterval(()=>postMessage(0),20)}";
+    wk=new Worker(URL.createObjectURL(new Blob([src],{type:'text/javascript'})));
+    wk.onmessage=tick;wk.postMessage('go');
+  }catch(e){wk=null}
+  timer=setInterval(tick,25);
+}
+function stopTicker(){if(wk){try{wk.postMessage('stop');wk.terminate()}catch(e){}wk=null}clearInterval(timer)}
+const LOOKAHEAD=.25;
 function tick(){
-  const spb=60/S.bpm/4,N=steps.length;
-  while(nextT<ac.currentTime+.12){
+  if(!playing||!ac)return;
+  const spb=60/S.bpm/4,N=steps.length,now=ac.currentTime;
+  // missed steps (page was frozen/throttled): skip them and stay on the beat instead of playing them late
+  if(nextT<now+.005){const k=Math.ceil((now+.01-nextT)/spb);cur=(cur+k)%Math.max(1,N);nextT+=k*spb}
+  while(nextT<now+LOOKAHEAD){
     if(cur>=N)cur=0;const i=cur;
     schedStep(L,i,nextT,spb,{kick:S.kick,hat:S.hat});
     recCapture(i);
@@ -521,12 +546,12 @@ async function togglePlay(){
   initAudio();
   try{if(ac.state==='suspended')await ac.resume()}catch(e){}
   if(playing){
-    playing=false;clearInterval(timer);queue=[];ph=-1;
+    playing=false;stopTicker();queue=[];ph=-1;
     const t=ac.currentTime;L.vca.gain.cancelScheduledValues(t);L.vca.gain.setTargetAtTime(0,t,.01);
     if(mrec){mrec=null;toast('Knob recording stopped')}
     updatePlayBtn();onPlayhead();updateExportUI();
   }else{
-    playing=true;cur=0;nextT=ac.currentTime+.06;tick();timer=setInterval(tick,25);updatePlayBtn();requestAnimationFrame(loop);
+    playing=true;cur=0;nextT=ac.currentTime+.06;tick();startTicker();updatePlayBtn();requestAnimationFrame(loop);
   }
 }
 function loop(){

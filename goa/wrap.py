@@ -56,8 +56,14 @@ rep("if (playing && sec === 'call') {", "if (playing && actx && sec === 'call') 
 rep("async function deliver(filename, bytes, mime) {\n",
     "async function deliver(filename, bytes, mime) {\n  if (JB) { JB.emitEvent('saveFile', { name: filename, data: b64(bytes) }); toast('Saved to Music / Goa Call & Response'); return; }\n")
 
-# 5. render the loop at the host sample rate
-rep("async function renderLoopWav(loops) {\n  const sr = 44100,", "async function renderLoopWav(loops, srIn) {\n  const sr = srIn || 44100,")
+# 5. render the loop at the host sample rate, and line it up with the beat:
+#    the master limiter (DynamicsCompressor) looks ahead ~6 ms and every note is scheduled 0.5 ms late,
+#    so the plugin measures that delay once and takes the loop window that much later (seamless loop -> nothing lost)
+rep("async function renderLoopWav(loops) {\n  const sr = 44100,", "async function renderLoopWav(loops, srIn) {\n  const sr = srIn || 44100, shift = JB ? await jbLatency(srIn || 44100) : 0,")
+rep("  const len = Math.ceil(totalLoops * loopDur * sr);\n  const oc = new OAC(2, len, sr), g = buildGraph(oc, {});",
+    "  const len = Math.ceil(totalLoops * loopDur * sr) + shift + 64;\n  const oc = new OAC(2, len, sr), g = buildGraph(oc, {});")
+rep("  const s0 = Math.round(pre * loopDur * sr), s1 = Math.round(totalLoops * loopDur * sr);",
+    "  const s0 = Math.round(pre * loopDur * sr) + shift, s1 = Math.round(totalLoops * loopDur * sr) + shift;")
 rep("$('#wavLoops').addEventListener('change', () => {});", "$('#wavLoops').addEventListener('change', () => { if (JB && jbBooted) jbSync(); });")
 
 # 6. boot waits for the saved state from the plugin
@@ -68,6 +74,22 @@ rep("window.__goa = { state: () => state, getPlan, buildMidi, renderLoopWav, ren
 }
 
 /* ============================== PLUGIN BRIDGE ============================== */
+// Delay of the render chain at this sample rate: the limiter's look-ahead (measured with an impulse) + the 0.5 ms note offset
+const jbLatCache = {};
+async function jbLatency(sr) {
+  if (jbLatCache[sr] !== undefined) return jbLatCache[sr];
+  let lat = 0;
+  try {
+    const n = Math.round(sr * 0.1), oc = new OAC(1, n, sr), c = oc.createDynamicsCompressor();
+    c.threshold.value = -9; c.knee.value = 4; c.ratio.value = 14; c.attack.value = 0.002; c.release.value = 0.12;
+    const b = oc.createBuffer(1, n, sr); b.getChannelData(0)[0] = 0.05;
+    const src = oc.createBufferSource(); src.buffer = b; src.connect(c); c.connect(oc.destination); src.start(0);
+    const out = (await renderOC(oc)).getChannelData(0);
+    let pk = 0; for (let i = 0; i < out.length; i++) if (Math.abs(out[i]) > Math.abs(out[pk])) pk = i;
+    lat = pk;
+  } catch (e) { lat = Math.round(sr * 0.006); }
+  return (jbLatCache[sr] = lat + Math.round(sr * 0.0005));
+}
 function midiNoteList() {
   const plan = getPlan(), tps = state.mode === 'triplet' ? 16 : 24, loopTicks = plan.total * tps, out = [];
   for (const sec of ['call', 'resp']) {

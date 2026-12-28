@@ -50,6 +50,9 @@ public:
 
         if (! glide || ! gate)
         {
+            // restart the waveform on every new (non-slid) note so its punch lands exactly on the step,
+            // like a hardware mono synth; only when the previous note has died away, to avoid a click
+            if (amp < 0.1f) phase = 0.0;
             freq = freqTarget;
             ampPeak = g;
             sustain = g * 0.55f;
